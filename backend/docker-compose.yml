@@ -1,0 +1,24 @@
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    container_name: reefguard-postgis
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-reefguard}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reefguard_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-reefguard_db}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - reefguard_pgdata:/var/lib/postgresql/data
+      - ./scripts/init_postgis.sql:/docker-entrypoint-initdb.d/01-init-postgis.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-reefguard} -d ${POSTGRES_DB:-reefguard_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+volumes:
+  reefguard_pgdata:
+    name: reefguard_pgdata

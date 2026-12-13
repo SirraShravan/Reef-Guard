@@ -1,0 +1,175 @@
+@import './styles/tokens.css';
+@import 'maplibre-gl/dist/maplibre-gl.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-void);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom Scrollbars for HUD Panels */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(56, 189, 248, 0.22);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(56, 189, 248, 0.4);
+}
+
+/* MapLibre Overrides for Dark Marine Command Center */
+.maplibregl-ctrl-group {
+  background: var(--bg-panel) !important;
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--border-subtle) !important;
+  box-shadow: var(--shadow-hud) !important;
+  border-radius: var(--radius-sm) !important;
+}
+
+.maplibregl-ctrl-group button {
+  background-color: transparent !important;
+  border-bottom-color: var(--border-subtle) !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: var(--bg-surface-hover) !important;
+}
+
+.maplibregl-ctrl-icon {
+  filter: invert(0.88) hue-rotate(180deg) brightness(1.1);
+}
+
+.maplibregl-ctrl-scale {
+  background: var(--bg-panel) !important;
+  color: var(--text-secondary) !important;
+  border-color: var(--accent-cyan) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 10px !important;
+  padding: 2px 6px !important;
+  backdrop-filter: blur(8px);
+}
+
+.maplibregl-popup-content {
+  background: var(--bg-panel-solid) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-medium) !important;
+  border-radius: var(--radius-md) !important;
+  box-shadow: var(--shadow-hud) !important;
+  padding: 10px 12px !important;
+  font-family: var(--font-sans) !important;
+}
+
+.maplibregl-popup-tip {
+  border-top-color: var(--bg-panel-solid) !important;
+}
+
+@keyframes cw-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.cw-spin {
+  animation: cw-spin 0.9s linear infinite;
+}
+
+/* Responsive HUD & Command Center Breakpoints */
+.cw-header-telemetry {
+  display: flex;
+}
+
+.cw-header-mobile-toggle {
+  display: none;
+}
+
+.cw-header-brand-sub {
+  display: block;
+}
+
+.cw-left-dock {
+  width: 304px;
+}
+
+.cw-right-inspector {
+  width: 348px;
+}
+
+.cw-right-copilot {
+  width: 372px;
+}
+
+.cw-timeline-params {
+  display: flex;
+}
+
+@media (max-width: 1280px) {
+  .cw-header-telemetry {
+    display: none !important;
+  }
+  .cw-left-dock {
+    width: 280px;
+  }
+  .cw-right-inspector,
+  .cw-right-copilot {
+    width: 332px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .cw-header-brand-sub {
+    display: none;
+  }
+  .cw-timeline-params {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .cw-header-modes {
+    display: none !important;
+  }
+  .cw-header-mobile-toggle {
+    display: flex !important;
+  }
+  .cw-left-dock,
+  .cw-right-inspector,
+  .cw-right-copilot {
+    width: calc(100vw - 24px) !important;
+    max-width: 380px;
+  }
+  .cw-map-legend {
+    display: none !important;
+  }
+}

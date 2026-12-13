@@ -1,0 +1,220 @@
+import type { PaginatedResponse } from '../types/api';
+import type { BasinId } from '../types/basin';
+import type {
+  AssetDownloadResponse,
+  RasterInspectionResponse,
+  SatelliteSceneItem,
+  SceneAssetsResponse,
+  SceneCloudMaskResponse,
+  SceneDiscoverPayload,
+  SceneDiscoverResponse,
+  SceneIndicesResponse,
+} from '../types/scene';
+import { ApiClientError } from '../types/api';
+import { apiRequest, simulateMockDelay, USE_MOCK_DATA } from './apiClient';
+
+export const sceneService = {
+  async getScenes(
+    params: { basinId?: BasinId; maxCloudCover?: number; limit?: number } = {},
+    signal?: AbortSignal
+  ): Promise<SatelliteSceneItem[]> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(120, signal);
+      return [];
+    }
+
+    const res = await apiRequest<PaginatedResponse<SatelliteSceneItem>>('/scenes', {
+      query: {
+        basin_id: params.basinId,
+        max_cloud_cover: params.maxCloudCover,
+        limit: params.limit ?? 30,
+        offset: 0,
+      },
+      signal,
+    });
+    return res.items;
+  },
+
+  async discoverScenes(
+    payload: SceneDiscoverPayload,
+    signal?: AbortSignal
+  ): Promise<SceneDiscoverResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(200, signal);
+      return {
+        basin_id: payload.basin_id,
+        provider: 'Mock Mode (CDSE Disabled)',
+        collection: 'sentinel-2-l2a',
+        date_from: new Date().toISOString(),
+        date_to: new Date().toISOString(),
+        max_cloud_cover: payload.max_cloud_cover ?? 30,
+        discovered_count: 0,
+        inserted_count: 0,
+        skipped_count: 0,
+        scenes: [],
+      };
+    }
+
+    return apiRequest<SceneDiscoverResponse>('/scenes/discover', {
+      method: 'POST',
+      body: payload,
+      signal,
+      timeoutMs: 25000,
+    });
+  },
+
+  async getSceneAssets(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneAssetsResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 404,
+        code: 'MOCK_MODE_NO_SCENE_ASSETS',
+        message: 'Scene asset inspection requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneAssetsResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/assets`,
+      { signal }
+    );
+  },
+
+  async downloadAsset(
+    sceneId: string,
+    assetKey: string,
+    signal?: AbortSignal
+  ): Promise<AssetDownloadResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_DOWNLOAD',
+        message: 'Raster downloads require FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<AssetDownloadResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/assets/${encodeURIComponent(assetKey)}/download`,
+      {
+        method: 'POST',
+        signal,
+        timeoutMs: 130000,
+      }
+    );
+  },
+
+  async downloadB02Asset(
+    sceneId: string,
+    assetKey: string,
+    signal?: AbortSignal
+  ): Promise<AssetDownloadResponse> {
+    return this.downloadAsset(sceneId, assetKey, signal);
+  },
+
+  async inspectSceneAsset(
+    sceneId: string,
+    assetKey: string,
+    signal?: AbortSignal
+  ): Promise<RasterInspectionResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_INSPECT',
+        message: 'Raster inspection requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<RasterInspectionResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/assets/${encodeURIComponent(assetKey)}/inspect`,
+      { signal }
+    );
+  },
+
+  async processSceneIndices(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneIndicesResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_SPECTRAL_PROCESSING',
+        message: 'Spectral index processing requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneIndicesResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/process-indices`,
+      {
+        method: 'POST',
+        signal,
+        timeoutMs: 180000,
+      }
+    );
+  },
+
+  async getSceneIndices(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneIndicesResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_SPECTRAL_PROCESSING',
+        message: 'Spectral index status requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneIndicesResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/indices`,
+      { signal }
+    );
+  },
+
+  async processCloudMask(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneCloudMaskResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_CLOUD_MASK',
+        message: 'SCL cloud masking requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneCloudMaskResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/process-cloud-mask`,
+      {
+        method: 'POST',
+        signal,
+        timeoutMs: 180000,
+      }
+    );
+  },
+
+  async getCloudMask(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneCloudMaskResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_CLOUD_MASK',
+        message: 'SCL cloud mask status requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneCloudMaskResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/cloud-mask`,
+      { signal }
+    );
+  },
+};

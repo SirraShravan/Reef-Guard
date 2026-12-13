@@ -1,0 +1,53 @@
+:root {
+  /* Oceanic Command Center Surface Hierarchy */
+  --bg-void: #040911;
+  --bg-abyss: #07101d;
+  --bg-panel: rgba(8, 17, 30, 0.88);
+  --bg-panel-solid: #08111e;
+  --bg-surface: rgba(14, 27, 46, 0.85);
+  --bg-surface-hover: rgba(22, 42, 70, 0.92);
+  --bg-elevated: rgba(19, 36, 60, 0.95);
+
+  /* Borders & Hairlines */
+  --border-subtle: rgba(56, 189, 248, 0.14);
+  --border-medium: rgba(56, 189, 248, 0.26);
+  --border-strong: rgba(56, 189, 248, 0.48);
+
+  /* Typography */
+  --text-primary: #e6f1ff;
+  --text-secondary: #94a9c9;
+  --text-muted: #5d7494;
+
+  /* Brand & Telemetry Accents */
+  --accent-cyan: #38bdf8;
+  --accent-teal: #14b8a6;
+  --accent-blue: #3b82f6;
+
+  /* Scientific Classification Palette */
+  --class-plastic: #ff5a36;
+  --class-plastic-soft: rgba(255, 90, 54, 0.16);
+  --class-seaweed: #22c55e;
+  --class-seaweed-soft: rgba(34, 197, 94, 0.16);
+  --class-foam: #38bdf8;
+  --class-foam-soft: rgba(56, 189, 248, 0.16);
+  --class-wave: #818cf8;
+  --class-wave-soft: rgba(129, 140, 248, 0.16);
+
+  /* Coastal Risk Priority */
+  --risk-p1: #ef4444;
+  --risk-p1-soft: rgba(239, 68, 68, 0.16);
+  --risk-p2: #f59e0b;
+  --risk-p2-soft: rgba(245, 158, 11, 0.16);
+  --risk-p3: #06b6d4;
+  --risk-p3-soft: rgba(6, 182, 212, 0.16);
+
+  /* Typography Families */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Shadows & Radii */
+  --shadow-hud: 0 12px 36px -8px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.1);
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 12px;
+}

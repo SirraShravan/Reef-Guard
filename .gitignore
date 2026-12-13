@@ -1,0 +1,60 @@
+# Python / backend
+**/.venv/
+**/venv/
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/.coverage
+**/htmlcov/
+**/*.egg-info/
+
+# Secrets and local environment. Keep committed templates (.env.example).
+**/.env
+**/.env.*
+!**/.env.example
+**/.env.txt
+**/*.pem
+**/*.key
+**/credentials.json
+**/credentials*.json
+
+# Downloaded satellite imagery and generated raster products (keep local files; do not commit)
+backend/data/satellite/*
+!backend/data/satellite/.gitkeep
+backend/data/processed/*
+!backend/data/processed/.gitkeep
+**/*.jp2
+**/*.tif
+**/*.tiff
+
+# Logs, caches, and database dumps
+**/logs/
+**/*.log
+**/*.tmp
+**/*.dump
+**/*.sql.gz
+**/*.bak
+
+# Frontend
+**/node_modules/
+**/dist/
+**/dist-ssr/
+**/.vite/
+**/*.tsbuildinfo
+**/.vitest-cache/
+**/coverage/
+
+# IDE and operating-system files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
