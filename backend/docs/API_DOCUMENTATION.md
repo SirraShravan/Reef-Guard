@@ -20,6 +20,17 @@ ReDoc UI: `http://localhost:8000/redoc`
 | `GET` | `/api/environment` | Met-ocean forcing observations with explicit provider & physical units. |
 | `GET` | `/api/drift-runs` | Paginated OpenDrift Lagrangian simulation runs. |
 | `GET` | `/api/drift-runs/{run_id}` | Drift run detail by UUID or `run_code` including simulated particle trajectories. |
+| `GET` | `/api/scenes` | List ingested Sentinel-2 scene metadata. |
+| `POST` | `/api/scenes/discover` | Discover Sentinel-2 L2A scenes from CDSE STAC and store metadata. |
+| `GET` | `/api/scenes/{scene_id}/assets` | Inspect STAC assets for B02, B03, B04, B06, B08, B11, SCL (and TCI). |
+| `POST` | `/api/scenes/{scene_id}/assets/{asset_key}/download` | Download a native-GSD raster (B02/B03/B04 10 m; B06/B11/SCL 20 m). Rejects `B11_60m`. |
+| `GET` | `/api/scenes/{scene_id}/assets/{asset_key}/inspect` | Inspect a downloaded raster (CRS, transform, GSD, statistics). |
+| `POST` | `/api/scenes/{scene_id}/process-indices` | Compute NDVI, NDWI, and FDI on the 10 m grid. |
+| `GET` | `/api/scenes/{scene_id}/indices` | Spectral index processing status. |
+| `POST` | `/api/scenes/{scene_id}/process-cloud-mask` | Apply SCL nearest-neighbor cloud masking. |
+| `GET` | `/api/scenes/{scene_id}/cloud-mask` | Cloud-mask status and quality statistics. |
+| `POST` | `/api/scenes/{scene_id}/process-alignment` | Align native 20 m B06/B11 onto the B02 10 m grid (bilinear; originals unchanged). |
+| `GET` | `/api/scenes/{scene_id}/alignment` | B06/B11 alignment status and GeoTIFF metadata. |
 
 ---
 
@@ -57,6 +68,23 @@ curl "http://localhost:8000/api/environment?basin_id=bay_of_bengal"
 
 ```bash
 curl "http://localhost:8000/api/drift-runs/OD-BOB-01-DEMO"
+```
+
+---
+
+### Sentinel-2 scene processing
+
+Catalog bands and expected native ground sample distance:
+
+| Band | Native GSD |
+| :--- | :--- |
+| B02, B03, B04, B08 | 10 m |
+| B06, B11, SCL | 20 m |
+
+`POST /api/scenes/{scene_id}/process-alignment` writes `B06_aligned_10m.tif` and `B11_aligned_10m.tif` under `data/processed/{scene_identifier}/aligned/`. Upsampling does not increase effective spatial resolution; artifacts record `effective_native_resolution_m = 20`. SCL is never bilinearly interpolated.
+
+```bash
+curl -X POST "http://localhost:8000/api/scenes/{scene_id}/process-alignment"
 ```
 
 ---

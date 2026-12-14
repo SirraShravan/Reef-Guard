@@ -24,9 +24,13 @@ import type {
   LayerVisibilityState,
   RasterInspectionResponse,
   SatelliteSceneItem,
+  SceneAlignmentResponse,
   SceneAssetsResponse,
   SceneCloudMaskResponse,
+  SceneConfoundersResponse,
   SceneIndicesResponse,
+  SceneStandardIndicesResponse,
+  SceneWaterMaskResponse,
 } from '../types/coastwise';
 import { sceneService } from '../services/sceneService';
 import { CLASS_META, PRIORITY_META, formatCoords } from '../utils/classificationMeta';
@@ -106,6 +110,24 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
   const [cloudMaskMap, setCloudMaskMap] = useState<Record<string, SceneCloudMaskResponse>>({});
   const [cloudMaskProcessing, setCloudMaskProcessing] = useState<Record<string, boolean>>({});
   const [cloudMaskError, setCloudMaskError] = useState<Record<string, string | null>>({});
+  const [alignmentMap, setAlignmentMap] = useState<Record<string, SceneAlignmentResponse>>({});
+  const [alignmentProcessing, setAlignmentProcessing] = useState<Record<string, boolean>>({});
+  const [alignmentError, setAlignmentError] = useState<Record<string, string | null>>({});
+  const [standardIndicesMap, setStandardIndicesMap] = useState<
+    Record<string, SceneStandardIndicesResponse>
+  >({});
+  const [standardIndicesProcessing, setStandardIndicesProcessing] = useState<
+    Record<string, boolean>
+  >({});
+  const [standardIndicesError, setStandardIndicesError] = useState<Record<string, string | null>>(
+    {}
+  );
+  const [waterMaskMap, setWaterMaskMap] = useState<Record<string, SceneWaterMaskResponse>>({});
+  const [waterMaskProcessing, setWaterMaskProcessing] = useState<Record<string, boolean>>({});
+  const [waterMaskError, setWaterMaskError] = useState<Record<string, string | null>>({});
+  const [confoundersMap, setConfoundersMap] = useState<Record<string, SceneConfoundersResponse>>({});
+  const [confoundersProcessing, setConfoundersProcessing] = useState<Record<string, boolean>>({});
+  const [confoundersError, setConfoundersError] = useState<Record<string, string | null>>({});
 
   const DOWNLOADABLE_BANDS = new Set(['B02', 'B03', 'B04', 'B06', 'B08', 'B11', 'SCL']);
 
@@ -176,6 +198,78 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
     }
   };
 
+  const handleProcessAlignment = async (sceneIdentifier: string) => {
+    if (alignmentProcessing[sceneIdentifier]) return;
+    setAlignmentProcessing((prev) => ({ ...prev, [sceneIdentifier]: true }));
+    setAlignmentError((prev) => ({ ...prev, [sceneIdentifier]: null }));
+    try {
+      const res = await sceneService.processAlignment(sceneIdentifier);
+      setAlignmentMap((prev) => ({ ...prev, [sceneIdentifier]: res }));
+    } catch (err: unknown) {
+      setAlignmentError((prev) => ({
+        ...prev,
+        [sceneIdentifier]:
+          err instanceof Error ? err.message : 'B06/B11 raster alignment failed.',
+      }));
+    } finally {
+      setAlignmentProcessing((prev) => ({ ...prev, [sceneIdentifier]: false }));
+    }
+  };
+
+  const handleProcessStandardIndices = async (sceneIdentifier: string) => {
+    if (standardIndicesProcessing[sceneIdentifier]) return;
+    setStandardIndicesProcessing((prev) => ({ ...prev, [sceneIdentifier]: true }));
+    setStandardIndicesError((prev) => ({ ...prev, [sceneIdentifier]: null }));
+    try {
+      const res = await sceneService.processStandardIndices(sceneIdentifier);
+      setStandardIndicesMap((prev) => ({ ...prev, [sceneIdentifier]: res }));
+    } catch (err: unknown) {
+      setStandardIndicesError((prev) => ({
+        ...prev,
+        [sceneIdentifier]:
+          err instanceof Error ? err.message : 'Standard FDI & NDMI processing failed.',
+      }));
+    } finally {
+      setStandardIndicesProcessing((prev) => ({ ...prev, [sceneIdentifier]: false }));
+    }
+  };
+
+  const handleProcessWaterMask = async (sceneIdentifier: string) => {
+    if (waterMaskProcessing[sceneIdentifier]) return;
+    setWaterMaskProcessing((prev) => ({ ...prev, [sceneIdentifier]: true }));
+    setWaterMaskError((prev) => ({ ...prev, [sceneIdentifier]: null }));
+    try {
+      const res = await sceneService.processWaterMask(sceneIdentifier);
+      setWaterMaskMap((prev) => ({ ...prev, [sceneIdentifier]: res }));
+    } catch (err: unknown) {
+      setWaterMaskError((prev) => ({
+        ...prev,
+        [sceneIdentifier]:
+          err instanceof Error ? err.message : 'SCL water masking failed.',
+      }));
+    } finally {
+      setWaterMaskProcessing((prev) => ({ ...prev, [sceneIdentifier]: false }));
+    }
+  };
+
+  const handleProcessConfounders = async (sceneIdentifier: string) => {
+    if (confoundersProcessing[sceneIdentifier]) return;
+    setConfoundersProcessing((prev) => ({ ...prev, [sceneIdentifier]: true }));
+    setConfoundersError((prev) => ({ ...prev, [sceneIdentifier]: null }));
+    try {
+      const res = await sceneService.processConfounders(sceneIdentifier);
+      setConfoundersMap((prev) => ({ ...prev, [sceneIdentifier]: res }));
+    } catch (err: unknown) {
+      setConfoundersError((prev) => ({
+        ...prev,
+        [sceneIdentifier]:
+          err instanceof Error ? err.message : 'Spectral confounder analysis failed.',
+      }));
+    } finally {
+      setConfoundersProcessing((prev) => ({ ...prev, [sceneIdentifier]: false }));
+    }
+  };
+
   const handleProcessCloudMask = async (sceneIdentifier: string) => {
     setCloudMaskProcessing((prev) => ({ ...prev, [sceneIdentifier]: true }));
     setCloudMaskError((prev) => ({ ...prev, [sceneIdentifier]: null }));
@@ -210,6 +304,30 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
         setCloudMaskMap((prev) => ({ ...prev, [sceneIdentifier]: cmRes }));
       } catch {
         // Optional cloud-mask status fetch; ignore if unavailable.
+      }
+      try {
+        const alRes = await sceneService.getAlignment(sceneIdentifier);
+        setAlignmentMap((prev) => ({ ...prev, [sceneIdentifier]: alRes }));
+      } catch {
+        // Optional alignment status fetch; ignore if unavailable.
+      }
+      try {
+        const stdRes = await sceneService.getStandardIndices(sceneIdentifier);
+        setStandardIndicesMap((prev) => ({ ...prev, [sceneIdentifier]: stdRes }));
+      } catch {
+        // Optional standard spectral status fetch; ignore if unavailable.
+      }
+      try {
+        const wmRes = await sceneService.getWaterMask(sceneIdentifier);
+        setWaterMaskMap((prev) => ({ ...prev, [sceneIdentifier]: wmRes }));
+      } catch {
+        // Optional water-mask status fetch; ignore if unavailable.
+      }
+      try {
+        const confRes = await sceneService.getConfounders(sceneIdentifier);
+        setConfoundersMap((prev) => ({ ...prev, [sceneIdentifier]: confRes }));
+      } catch {
+        // Optional confounder analysis status fetch; ignore if unavailable.
       }
     } catch (err: unknown) {
       setSceneAssetsError((prev) => ({
@@ -991,7 +1109,7 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
                                   >
                                     {assetsData.validation_status.toUpperCase()}
                                   </strong>{' '}
-                                  ({assetsData.available_count}/7)
+                                  ({assetsData.available_count}/{assetsData.assets.length})
                                 </span>
                                 <span style={{ color: '#fbbf24' }}>
                                   {assetsData.imagery_downloaded ? 'Downloaded' : 'Metadata Only'}
@@ -1045,7 +1163,9 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
                                       >
                                         <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
                                           {asset.band}
-                                          {asset.resolution_m ? ` · ${asset.resolution_m}m` : ''}
+                                          {asset.resolution_m
+                                            ? ` · native ${asset.resolution_m}m`
+                                            : ''}
                                         </span>
                                         <span style={{ color: 'var(--text-muted)' }}>
                                           {asset.media_type ? asset.media_type.split(';')[0] : '—'}
@@ -1531,6 +1651,739 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
                                           SCL mask is automated quality control, not ground truth or plastic detection.
                                         </div>
                                       </>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
+                              {(() => {
+                                const downloaded = (band: string) =>
+                                  assetsData.assets.some(
+                                    (a) => a.band === band && a.download_status === 'completed'
+                                  );
+                                const canAlign =
+                                  downloaded('B02') && downloaded('B06') && downloaded('B11');
+                                const alData = alignmentMap[sc.scene_identifier];
+                                const isAligning = Boolean(alignmentProcessing[sc.scene_identifier]);
+                                const alErr =
+                                  alignmentError[sc.scene_identifier] || alData?.error_message || null;
+                                const alStatus = isAligning
+                                  ? 'processing'
+                                  : alErr
+                                    ? 'failed'
+                                    : alData?.status ?? 'not_processed';
+
+                                return (
+                                  <div
+                                    style={{
+                                      marginTop: 4,
+                                      padding: '6px 7px',
+                                      borderRadius: 5,
+                                      background: 'rgba(4, 9, 17, 0.65)',
+                                      border: '1px solid rgba(56, 189, 248, 0.2)',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: 5,
+                                    }}
+                                  >
+                                    <div
+                                      className="mono"
+                                      style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: 6,
+                                        fontSize: 9.2,
+                                      }}
+                                    >
+                                      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                                        Align B06/B11 → 10m
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={!canAlign || isAligning}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleProcessAlignment(sc.scene_identifier);
+                                        }}
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 4,
+                                          padding: '2px 7px',
+                                          borderRadius: 4,
+                                          border: '1px solid rgba(56, 189, 248, 0.4)',
+                                          background: canAlign
+                                            ? 'rgba(56, 189, 248, 0.14)'
+                                            : 'rgba(148, 163, 184, 0.08)',
+                                          color: canAlign ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                                          fontSize: 9,
+                                          fontWeight: 600,
+                                          cursor: !canAlign || isAligning ? 'not-allowed' : 'pointer',
+                                        }}
+                                      >
+                                        {isAligning && <Loader2 size={9} className="cw-spin" />}
+                                        {isAligning
+                                          ? 'Aligning…'
+                                          : alStatus === 'completed'
+                                            ? 'Re-align'
+                                            : 'Align to B02 grid'}
+                                      </button>
+                                    </div>
+
+                                    {!canAlign && (
+                                      <div style={{ fontSize: 8.8, color: 'var(--text-muted)' }}>
+                                        Download native 10m B02 and 20m B06/B11 to align onto the 10m grid.
+                                      </div>
+                                    )}
+
+                                    {alErr && (
+                                      <div style={{ fontSize: 9, color: '#fca5a5', lineHeight: 1.3 }}>
+                                        {alErr}
+                                      </div>
+                                    )}
+
+                                    {alStatus === 'completed' && alData && alData.artifacts.length > 0 && (
+                                      <>
+                                        <div
+                                          className="mono"
+                                          style={{
+                                            fontSize: 8.8,
+                                            color: 'var(--text-secondary)',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 2,
+                                          }}
+                                        >
+                                          {alData.artifacts.map((art) => (
+                                            <span key={art.band}>
+                                              {art.band}: native {art.effective_native_resolution_m}m →{' '}
+                                              {art.destination_resolution_m}m grid ({art.resampling_method})
+                                            </span>
+                                          ))}
+                                        </div>
+                                        <div style={{ fontSize: 8.3, color: 'var(--text-muted)', lineHeight: 1.3 }}>
+                                          {alData.native_resolution_note}
+                                        </div>
+                                      </>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
+                              {/* Standard Sentinel-2 FDI (Biermann et al. 2020) & NDMI */}
+                              {(() => {
+                                const downloaded = (band: string) =>
+                                  assetsData.assets.some(
+                                    (a) => a.band === band && a.download_status === 'completed'
+                                  );
+                                const alignmentReady =
+                                  alignmentMap[sc.scene_identifier]?.status === 'completed';
+                                const canComputeStandard =
+                                  downloaded('B04') && downloaded('B08') && alignmentReady;
+                                const stdData = standardIndicesMap[sc.scene_identifier];
+                                const isStdProc = Boolean(
+                                  standardIndicesProcessing[sc.scene_identifier]
+                                );
+                                const stdErr =
+                                  standardIndicesError[sc.scene_identifier] ||
+                                  stdData?.error_message ||
+                                  null;
+                                const stdStatus = isStdProc
+                                  ? 'processing'
+                                  : stdErr
+                                    ? 'failed'
+                                    : stdData?.status ?? 'not_processed';
+
+                                return (
+                                  <div
+                                    style={{
+                                      marginTop: 4,
+                                      padding: '6px 7px',
+                                      borderRadius: 5,
+                                      background: 'rgba(4, 9, 17, 0.65)',
+                                      border: '1px solid rgba(244, 63, 94, 0.24)',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: 5,
+                                    }}
+                                  >
+                                    <div
+                                      className="mono"
+                                      style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: 6,
+                                        fontSize: 9.2,
+                                      }}
+                                    >
+                                      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                                        Standard FDI & NDMI
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={!canComputeStandard || isStdProc}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleProcessStandardIndices(sc.scene_identifier);
+                                        }}
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 4,
+                                          padding: '2px 7px',
+                                          borderRadius: 4,
+                                          border: '1px solid rgba(244, 63, 94, 0.45)',
+                                          background: canComputeStandard
+                                            ? 'rgba(244, 63, 94, 0.14)'
+                                            : 'rgba(148, 163, 184, 0.08)',
+                                          color: canComputeStandard
+                                            ? '#fda4af'
+                                            : 'var(--text-muted)',
+                                          fontSize: 9,
+                                          fontWeight: 600,
+                                          cursor:
+                                            !canComputeStandard || isStdProc
+                                              ? 'not-allowed'
+                                              : 'pointer',
+                                        }}
+                                      >
+                                        {isStdProc && <Loader2 size={9} className="cw-spin" />}
+                                        {isStdProc
+                                          ? 'Computing…'
+                                          : stdStatus === 'completed'
+                                            ? 'Recompute Standard'
+                                            : 'Compute Standard FDI'}
+                                      </button>
+                                    </div>
+
+                                    <div style={{ fontSize: 8.6, color: 'var(--text-muted)' }}>
+                                      Inputs: B04, B08 (10m) + aligned B06, B11 (20m → 10m grid)
+                                    </div>
+
+                                    {!canComputeStandard && (
+                                      <div style={{ fontSize: 8.8, color: '#fbbf24' }}>
+                                        Download B04 & B08 and run B06/B11 alignment first.
+                                      </div>
+                                    )}
+
+                                    {stdErr && (
+                                      <div style={{ fontSize: 9, color: '#fca5a5', lineHeight: 1.3 }}>
+                                        {stdErr}
+                                      </div>
+                                    )}
+
+                                    {stdData && stdData.features.length > 0 && (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                                          {stdData.features.map((feat) => {
+                                            const isActive =
+                                              activeSpectralOverlay?.sceneIdentifier ===
+                                                sc.scene_identifier &&
+                                              activeSpectralOverlay?.indexName === feat.formula_id;
+                                            const btnLabel =
+                                              feat.formula_id === 'FDI_STANDARD'
+                                                ? 'Standard FDI'
+                                                : feat.formula_id === 'FDI_GREEN_RED_EXPERIMENTAL'
+                                                  ? 'Experimental Green–Red FDI'
+                                                  : 'NDMI';
+                                            return (
+                                              <button
+                                                key={feat.formula_id}
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  if (!onSelectSpectralOverlay) return;
+                                                  if (isActive) {
+                                                    onSelectSpectralOverlay(null);
+                                                  } else {
+                                                    onSelectSpectralOverlay({
+                                                      sceneIdentifier: sc.scene_identifier,
+                                                      indexName: feat.formula_id,
+                                                      previewUrl: feat.preview_url,
+                                                      wgs84Bounds: feat.wgs84_bounds,
+                                                      formula: feat.formula,
+                                                      scientificNote: feat.scientific_note,
+                                                      statistics: {
+                                                        min: feat.min,
+                                                        max: feat.max,
+                                                        mean: feat.mean,
+                                                        valid_pixel_count: feat.valid_pixel_count,
+                                                        total_pixel_count: feat.total_pixel_count,
+                                                        valid_pixel_pct: feat.valid_pixel_pct,
+                                                      },
+                                                    });
+                                                  }
+                                                }}
+                                                className="mono"
+                                                title={feat.scientific_note}
+                                                style={{
+                                                  padding: '2px 7px',
+                                                  borderRadius: 4,
+                                                  fontSize: 8.8,
+                                                  fontWeight: 600,
+                                                  cursor: 'pointer',
+                                                  border: isActive
+                                                    ? '1px solid rgba(244, 63, 94, 0.75)'
+                                                    : '1px solid rgba(148, 163, 184, 0.28)',
+                                                  background: isActive
+                                                    ? 'rgba(244, 63, 94, 0.2)'
+                                                    : 'rgba(15, 23, 42, 0.7)',
+                                                  color: isActive ? '#fecdd3' : 'var(--text-secondary)',
+                                                }}
+                                              >
+                                                {btnLabel}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+
+                                        <div
+                                          className="mono"
+                                          style={{
+                                            fontSize: 8.5,
+                                            color: 'var(--text-secondary)',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 2,
+                                          }}
+                                        >
+                                          {stdData.features.map((feat) => (
+                                            <span key={feat.formula_id}>
+                                              {feat.formula_id}: valid {feat.valid_pixel_pct.toFixed(1)}% · mean{' '}
+                                              {feat.mean.toFixed(4)} ({feat.min.toFixed(3)} to {feat.max.toFixed(3)})
+                                            </span>
+                                          ))}
+                                        </div>
+
+                                        <div style={{ fontSize: 8.3, color: 'var(--text-muted)', lineHeight: 1.3 }}>
+                                          Spectral indices identify reflectance patterns associated with floating materials. They cannot independently confirm plastic composition or identify individual plastic objects.
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
+                              {/* WATER-MASKED SPECTRAL PRODUCTS (SCL Class 6) */}
+                              {(() => {
+                                const sclDownloaded = assetsData.assets.some(
+                                  (a) => a.band === 'SCL' && a.download_status === 'completed'
+                                );
+                                const b02Downloaded = assetsData.assets.some(
+                                  (a) => a.band === 'B02' && a.download_status === 'completed'
+                                );
+                                const hasSpectral =
+                                  standardIndicesMap[sc.scene_identifier]?.status === 'completed' ||
+                                  sceneIndicesMap[sc.scene_identifier]?.status === 'completed';
+                                const canWaterMask = sclDownloaded && b02Downloaded && hasSpectral;
+                                const wmData = waterMaskMap[sc.scene_identifier];
+                                const isWmProc = Boolean(
+                                  waterMaskProcessing[sc.scene_identifier]
+                                );
+                                const wmErr =
+                                  waterMaskError[sc.scene_identifier] ||
+                                  wmData?.error_message ||
+                                  null;
+                                const wmStatus = isWmProc
+                                  ? 'processing'
+                                  : wmErr
+                                    ? 'failed'
+                                    : wmData?.status ?? 'not_processed';
+
+                                return (
+                                  <div
+                                    style={{
+                                      marginTop: 4,
+                                      padding: '6px 7px',
+                                      borderRadius: 5,
+                                      background: 'rgba(4, 9, 17, 0.65)',
+                                      border: '1px solid rgba(56, 189, 248, 0.28)',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: 5,
+                                    }}
+                                  >
+                                    <div
+                                      className="mono"
+                                      style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: 6,
+                                        fontSize: 9.2,
+                                      }}
+                                    >
+                                      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                                        WATER-MASKED SPECTRAL PRODUCTS
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={!canWaterMask || isWmProc}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleProcessWaterMask(sc.scene_identifier);
+                                        }}
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 4,
+                                          padding: '2px 7px',
+                                          borderRadius: 4,
+                                          border: '1px solid rgba(56, 189, 248, 0.45)',
+                                          background: canWaterMask
+                                            ? 'rgba(56, 189, 248, 0.14)'
+                                            : 'rgba(148, 163, 184, 0.08)',
+                                          color: canWaterMask
+                                            ? 'var(--accent-cyan)'
+                                            : 'var(--text-muted)',
+                                          fontSize: 9,
+                                          fontWeight: 600,
+                                          cursor:
+                                            !canWaterMask || isWmProc ? 'not-allowed' : 'pointer',
+                                        }}
+                                      >
+                                        {isWmProc && <Loader2 size={9} className="cw-spin" />}
+                                        {isWmProc
+                                          ? 'Masking Water…'
+                                          : wmStatus === 'completed'
+                                            ? 'Recompute Water Mask'
+                                            : 'Generate Water Mask'}
+                                      </button>
+                                    </div>
+
+                                    {!sclDownloaded ? (
+                                      <div style={{ fontSize: 8.8, color: '#fbbf24' }}>
+                                        Missing SCL_20m: download SCL_20m to enable strict SCL class-6 water masking.
+                                      </div>
+                                    ) : !hasSpectral ? (
+                                      <div style={{ fontSize: 8.8, color: '#fbbf24' }}>
+                                        Compute Standard FDI / NDMI or Experimental FDI before generating water-masked products.
+                                      </div>
+                                    ) : null}
+
+                                    {wmErr && (
+                                      <div style={{ fontSize: 9, color: '#fca5a5', lineHeight: 1.3 }}>
+                                        {wmErr}
+                                      </div>
+                                    )}
+
+                                    {wmStatus === 'completed' && wmData && (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                        <div
+                                          className="mono"
+                                          style={{
+                                            fontSize: 8.6,
+                                            color: '#7dd3fc',
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            gap: '4px 8px',
+                                          }}
+                                        >
+                                          <span>Status: {wmData.status}</span>
+                                          <span>
+                                            Water pixels: {(wmData.water_pixels ?? 0).toLocaleString()}
+                                          </span>
+                                          <span>
+                                            Water %: {(wmData.water_pixel_pct ?? 0).toFixed(2)}%
+                                          </span>
+                                        </div>
+
+                                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                                          {wmData.artifacts.map((art) => {
+                                            const isActive =
+                                              activeSpectralOverlay?.sceneIdentifier ===
+                                                sc.scene_identifier &&
+                                              activeSpectralOverlay?.indexName === art.layer_name;
+                                            return (
+                                              <button
+                                                key={art.layer_name}
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  if (!onSelectSpectralOverlay) return;
+                                                  if (isActive) {
+                                                    onSelectSpectralOverlay(null);
+                                                  } else {
+                                                    onSelectSpectralOverlay({
+                                                      sceneIdentifier: sc.scene_identifier,
+                                                      indexName: art.layer_name,
+                                                      previewUrl: art.preview_url,
+                                                      wgs84Bounds: art.wgs84_bounds,
+                                                      formula: 'SCL Class 6 Water Mask (nearest-neighbor)',
+                                                      scientificNote: wmData.disclaimer,
+                                                      statistics:
+                                                        art.min !== null &&
+                                                        art.max !== null &&
+                                                        art.mean !== null
+                                                          ? {
+                                                              min: art.min,
+                                                              max: art.max,
+                                                              mean: art.mean,
+                                                              valid_pixel_count: art.valid_water_pixels,
+                                                              total_pixel_count: art.total_pixels,
+                                                              valid_pixel_pct: art.valid_pct,
+                                                            }
+                                                          : null,
+                                                    });
+                                                  }
+                                                }}
+                                                className="mono"
+                                                style={{
+                                                  padding: '2px 7px',
+                                                  borderRadius: 4,
+                                                  fontSize: 8.8,
+                                                  fontWeight: 600,
+                                                  cursor: 'pointer',
+                                                  border: isActive
+                                                    ? '1px solid rgba(56, 189, 248, 0.8)'
+                                                    : '1px solid rgba(148, 163, 184, 0.28)',
+                                                  background: isActive
+                                                    ? 'rgba(56, 189, 248, 0.22)'
+                                                    : 'rgba(15, 23, 42, 0.7)',
+                                                  color: isActive ? '#bae6fd' : 'var(--text-secondary)',
+                                                }}
+                                              >
+                                                {art.label}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+
+                                        <div style={{ fontSize: 8.3, color: 'var(--text-muted)', lineHeight: 1.3 }}>
+                                          Water masking uses Sentinel-2 Scene Classification Layer class 6. It identifies pixels classified as water, including inland water bodies, and does not independently establish marine water or plastic presence.
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
+                              {/* SPECTRAL CONFOUNDER ANALYSIS */}
+                              {(() => {
+                                const downloaded = (band: string) =>
+                                  assetsData.assets.some(
+                                    (a) => a.band === band && a.download_status === 'completed'
+                                  );
+                                const bandsReady =
+                                  downloaded('B02') &&
+                                  downloaded('B03') &&
+                                  downloaded('B04') &&
+                                  downloaded('B08');
+                                const ndviReady =
+                                  sceneIndicesMap[sc.scene_identifier]?.status === 'completed';
+                                const stdReady =
+                                  standardIndicesMap[sc.scene_identifier]?.status === 'completed';
+                                const wmReady =
+                                  waterMaskMap[sc.scene_identifier]?.status === 'completed';
+                                const canRunConfounders =
+                                  bandsReady && ndviReady && stdReady && wmReady;
+
+                                const confData = confoundersMap[sc.scene_identifier];
+                                const isConfProc = Boolean(
+                                  confoundersProcessing[sc.scene_identifier]
+                                );
+                                const confErr =
+                                  confoundersError[sc.scene_identifier] ||
+                                  confData?.error_message ||
+                                  null;
+                                const confStatus = isConfProc
+                                  ? 'processing'
+                                  : confErr
+                                    ? 'failed'
+                                    : confData?.status ?? 'not_processed';
+                                const qSum = confData?.quality_summary;
+
+                                return (
+                                  <div
+                                    style={{
+                                      marginTop: 4,
+                                      padding: '6px 7px',
+                                      borderRadius: 5,
+                                      background: 'rgba(4, 9, 17, 0.65)',
+                                      border: '1px solid rgba(168, 85, 247, 0.28)',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: 5,
+                                    }}
+                                  >
+                                    <div
+                                      className="mono"
+                                      style={{
+                                        display: 'flex',
+                                        justifyContent: 'space-between',
+                                        alignItems: 'center',
+                                        gap: 6,
+                                        fontSize: 9.2,
+                                      }}
+                                    >
+                                      <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>
+                                        SPECTRAL CONFOUNDER ANALYSIS
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={!canRunConfounders || isConfProc}
+                                        onClick={(e) => {
+                                          e.stopPropagation();
+                                          void handleProcessConfounders(sc.scene_identifier);
+                                        }}
+                                        style={{
+                                          display: 'inline-flex',
+                                          alignItems: 'center',
+                                          gap: 4,
+                                          padding: '2px 7px',
+                                          borderRadius: 4,
+                                          border: '1px solid rgba(168, 85, 247, 0.48)',
+                                          background: canRunConfounders
+                                            ? 'rgba(168, 85, 247, 0.16)'
+                                            : 'rgba(148, 163, 184, 0.08)',
+                                          color: canRunConfounders
+                                            ? '#e9d5ff'
+                                            : 'var(--text-muted)',
+                                          fontSize: 9,
+                                          fontWeight: 600,
+                                          cursor:
+                                            !canRunConfounders || isConfProc
+                                              ? 'not-allowed'
+                                              : 'pointer',
+                                        }}
+                                      >
+                                        {isConfProc && <Loader2 size={9} className="cw-spin" />}
+                                        {isConfProc
+                                          ? 'Analyzing…'
+                                          : confStatus === 'completed'
+                                            ? 'Re-analyze Confounders'
+                                            : 'Analyze Confounders'}
+                                      </button>
+                                    </div>
+
+                                    {!canRunConfounders && (
+                                      <div style={{ fontSize: 8.8, color: '#fbbf24' }}>
+                                        Requires B02/B03/B04/B08, NDVI, Standard FDI, and Water Mask (SCL class 6).
+                                      </div>
+                                    )}
+
+                                    {confErr && (
+                                      <div style={{ fontSize: 9, color: '#fca5a5', lineHeight: 1.3 }}>
+                                        {confErr}
+                                      </div>
+                                    )}
+
+                                    {confStatus === 'completed' && confData && (
+                                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                                        {qSum && (
+                                          <div
+                                            className="mono"
+                                            style={{
+                                              fontSize: 8.5,
+                                              color: '#d8b4fe',
+                                              display: 'flex',
+                                              flexWrap: 'wrap',
+                                              gap: '3px 8px',
+                                            }}
+                                          >
+                                            <span>
+                                              Valid clear water: {qSum.valid_clear_water_pixels.toLocaleString()}
+                                            </span>
+                                            <span>
+                                              Ambiguous: {qSum.ambiguous_water_pixels.toLocaleString()}
+                                            </span>
+                                            <span>
+                                              Cloud: {qSum.cloud_contaminated_pixels.toLocaleString()}
+                                            </span>
+                                            <span>
+                                              Shadow: {qSum.shadow_contaminated_pixels.toLocaleString()}
+                                            </span>
+                                          </div>
+                                        )}
+
+                                        <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
+                                          {confData.artifacts.map((art) => {
+                                            const isActive =
+                                              activeSpectralOverlay?.sceneIdentifier ===
+                                                sc.scene_identifier &&
+                                              activeSpectralOverlay?.indexName === art.layer_name;
+                                            return (
+                                              <button
+                                                key={art.layer_name}
+                                                type="button"
+                                                onClick={(e) => {
+                                                  e.stopPropagation();
+                                                  if (!onSelectSpectralOverlay) return;
+                                                  if (isActive) {
+                                                    onSelectSpectralOverlay(null);
+                                                  } else {
+                                                    onSelectSpectralOverlay({
+                                                      sceneIdentifier: sc.scene_identifier,
+                                                      indexName: art.layer_name,
+                                                      previewUrl: art.preview_url,
+                                                      wgs84Bounds: art.wgs84_bounds,
+                                                      formula: confData.algorithm_version,
+                                                      scientificNote: art.scientific_note,
+                                                      statistics:
+                                                        art.min !== null &&
+                                                        art.max !== null &&
+                                                        art.mean !== null
+                                                          ? {
+                                                              min: art.min,
+                                                              max: art.max,
+                                                              mean: art.mean,
+                                                              valid_pixel_count: art.valid_pixel_count,
+                                                              total_pixel_count: art.total_pixel_count,
+                                                              valid_pixel_pct: art.valid_pct,
+                                                            }
+                                                          : null,
+                                                    });
+                                                  }
+                                                }}
+                                                className="mono"
+                                                title={art.scientific_note}
+                                                style={{
+                                                  padding: '2px 7px',
+                                                  borderRadius: 4,
+                                                  fontSize: 8.6,
+                                                  fontWeight: 600,
+                                                  cursor: 'pointer',
+                                                  border: isActive
+                                                    ? '1px solid rgba(168, 85, 247, 0.85)'
+                                                    : '1px solid rgba(148, 163, 184, 0.28)',
+                                                  background: isActive
+                                                    ? 'rgba(168, 85, 247, 0.24)'
+                                                    : 'rgba(15, 23, 42, 0.7)',
+                                                  color: isActive ? '#f3e8ff' : 'var(--text-secondary)',
+                                                }}
+                                              >
+                                                {art.label}
+                                              </button>
+                                            );
+                                          })}
+                                        </div>
+
+                                        <div
+                                          className="mono"
+                                          style={{
+                                            fontSize: 8.3,
+                                            color: 'var(--text-secondary)',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            gap: 1.5,
+                                          }}
+                                        >
+                                          {confData.artifacts
+                                            .filter((a) => a.mean !== null && a.min !== null && a.max !== null)
+                                            .map((a) => (
+                                              <span key={a.layer_name}>
+                                                {a.label}: valid {a.valid_pct.toFixed(2)}% · mean{' '}
+                                                {a.mean!.toFixed(3)} ({a.min!.toFixed(2)}–{a.max!.toFixed(2)})
+                                              </span>
+                                            ))}
+                                        </div>
+
+                                        <div style={{ fontSize: 8.3, color: 'var(--text-muted)', lineHeight: 1.3 }}>
+                                          {confData.disclaimer}
+                                        </div>
+                                      </div>
                                     )}
                                   </div>
                                 );

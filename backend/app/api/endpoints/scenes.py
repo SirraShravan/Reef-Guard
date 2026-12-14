@@ -8,18 +8,26 @@ from app.core.database import get_db
 from app.schemas.scene import (
     AssetDownloadResponse,
     RasterInspectionResponse,
+    SceneAlignmentResponse,
     SceneAssetsResponse,
     SceneCloudMaskResponse,
+    SceneConfoundersResponse,
     SceneDiscoverRequest,
     SceneDiscoverResponse,
     SceneIndicesResponse,
     SceneListResponse,
+    SceneStandardIndicesResponse,
+    SceneWaterMaskResponse,
 )
 from app.services.cloud_masking import cloud_masking_service
+from app.services.raster_alignment import raster_alignment_service
 from app.services.raster_downloader import raster_download_service
 from app.services.raster_inspection import raster_inspection_service
 from app.services.satellite_ingestion import satellite_ingestion_service
 from app.services.spectral_processing import spectral_processing_service
+from app.services.spectral_confounder_analysis import spectral_confounder_service
+from app.services.standard_spectral_processing import standard_spectral_service
+from app.services.water_masking import water_masking_service
 
 router = APIRouter(prefix='/scenes', tags=['Satellite Scenes'])
 
@@ -76,7 +84,7 @@ def get_scene_assets(
 @router.post(
     '/{scene_id}/assets/{asset_key}/download',
     response_model=AssetDownloadResponse,
-    summary='Download and validate a Sentinel-2 L2A raster band (B02, B03, B04, B08)',
+    summary='Download and validate a Sentinel-2 L2A raster band (B02, B03, B04, B06, B08, B11, SCL)',
 )
 def download_scene_asset(
     scene_id: str,
@@ -174,6 +182,147 @@ def get_scene_cloud_mask_preview(
     db: Session = Depends(get_db),
 ) -> FileResponse:
     preview_path = cloud_masking_service.get_cloud_mask_preview_path(
+        db, scene_id=scene_id, layer_name=layer_name
+    )
+    return FileResponse(preview_path, media_type='image/png')
+
+
+@router.post(
+    '/{scene_id}/process-alignment',
+    response_model=SceneAlignmentResponse,
+    summary='Align native 20m B06/B11 reflectance onto the scene B02 10m grid',
+)
+def process_scene_alignment(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneAlignmentResponse:
+    return raster_alignment_service.process_alignment(db, scene_id)
+
+
+@router.get(
+    '/{scene_id}/alignment',
+    response_model=SceneAlignmentResponse,
+    summary='Get B06/B11 10m-grid alignment status and GeoTIFF metadata',
+)
+def get_scene_alignment(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneAlignmentResponse:
+    return raster_alignment_service.get_alignment(db, scene_id)
+
+
+@router.post(
+    '/{scene_id}/process-standard-indices',
+    response_model=SceneStandardIndicesResponse,
+    summary='Compute Biermann et al. (2020) corrected Standard FDI and NDMI on 10m grid',
+)
+def process_scene_standard_indices(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneStandardIndicesResponse:
+    return standard_spectral_service.process_standard_indices(db, scene_id)
+
+
+@router.get(
+    '/{scene_id}/standard-indices',
+    response_model=SceneStandardIndicesResponse,
+    summary='Get Standard FDI, NDMI, and Experimental Green-Red FDI status and metadata',
+)
+def get_scene_standard_indices(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneStandardIndicesResponse:
+    return standard_spectral_service.get_standard_indices(db, scene_id)
+
+
+@router.get(
+    '/{scene_id}/standard-indices/{feature_id}/preview.png',
+    summary='Serve colorized WGS84-aligned PNG preview for Standard FDI, NDMI, or Experimental FDI',
+)
+def get_scene_standard_preview(
+    scene_id: str,
+    feature_id: str,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    preview_path = standard_spectral_service.get_standard_preview_path(
+        db, scene_id=scene_id, feature_id=feature_id
+    )
+    return FileResponse(preview_path, media_type='image/png')
+
+
+@router.post(
+    '/{scene_id}/process-water-mask',
+    response_model=SceneWaterMaskResponse,
+    summary='Generate strict SCL class-6 water mask and water-masked spectral products',
+)
+def process_scene_water_mask(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneWaterMaskResponse:
+    return water_masking_service.process_water_mask(db, scene_id)
+
+
+@router.get(
+    '/{scene_id}/water-mask',
+    response_model=SceneWaterMaskResponse,
+    summary='Get SCL class-6 water mask status, statistics, and water-masked layer metadata',
+)
+def get_scene_water_mask(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneWaterMaskResponse:
+    return water_masking_service.get_water_mask(db, scene_id)
+
+
+@router.get(
+    '/{scene_id}/water-mask/{layer_name}/preview.png',
+    summary='Serve transparent WGS84-aligned PNG preview for water-masked spectral products',
+)
+def get_scene_water_mask_preview(
+    scene_id: str,
+    layer_name: str,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    preview_path = water_masking_service.get_water_mask_preview_path(
+        db, scene_id=scene_id, layer_name=layer_name
+    )
+    return FileResponse(preview_path, media_type='image/png')
+
+
+@router.post(
+    '/{scene_id}/process-confounders',
+    response_model=SceneConfoundersResponse,
+    summary='Run experimental spectral confounder analysis on water-masked Sentinel-2 imagery',
+)
+def process_scene_confounders(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneConfoundersResponse:
+    return spectral_confounder_service.process_confounders(db, scene_id)
+
+
+@router.get(
+    '/{scene_id}/confounders',
+    response_model=SceneConfoundersResponse,
+    summary='Get spectral confounder analysis status, thresholds, and quality flag summary',
+)
+def get_scene_confounders(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> SceneConfoundersResponse:
+    return spectral_confounder_service.get_confounders(db, scene_id)
+
+
+@router.get(
+    '/{scene_id}/confounders/{layer_name}/preview.png',
+    summary='Serve transparent WGS84-aligned PNG preview for spectral confounder indicators',
+)
+def get_scene_confounder_preview(
+    scene_id: str,
+    layer_name: str,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    preview_path = spectral_confounder_service.get_confounder_preview_path(
         db, scene_id=scene_id, layer_name=layer_name
     )
     return FileResponse(preview_path, media_type='image/png')

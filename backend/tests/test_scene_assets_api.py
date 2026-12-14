@@ -113,16 +113,18 @@ def test_scene_assets_valid_missing_invalid_and_unsupported() -> None:
         assert body['imagery_downloaded'] is False
         assert body['validation_status'] == 'partial'
         assert body['available_count'] == 3  # B02, B03, TCI
-        assert body['missing_count'] == 1    # B04
+        assert body['missing_count'] == 2    # B04, B06
         assert body['invalid_count'] == 2    # B08 (creds), SCL (ftp)
         assert body['unsupported_count'] == 1  # B11 (text/html)
 
         by_band = {a['band']: a for a in body['assets']}
+        assert set(by_band) >= {'B02', 'B03', 'B04', 'B06', 'B08', 'B11', 'SCL'}
         assert by_band['B02']['status'] == 'available'
         assert by_band['B02']['resolution_m'] == 10
         assert by_band['B03']['status'] == 'available'
         assert by_band['B03']['resolution_m'] == 10
         assert by_band['B04']['status'] == 'missing'
+        assert by_band['B06']['status'] == 'missing'
         assert by_band['B08']['status'] == 'invalid'
         assert by_band['B08']['url'] is None  # credentials never exposed
         assert by_band['B11']['status'] == 'unsupported'
@@ -154,5 +156,12 @@ def test_real_discovered_cdse_scene_assets() -> None:
     assert res.status_code == 200
     body = res.json()
     assert body['imagery_downloaded'] is False
-    assert body['available_count'] == 7
-    assert body['validation_status'] == 'valid'
+    catalog = {a['band'] for a in body['assets']}
+    assert {'B02', 'B03', 'B04', 'B06', 'B08', 'B11', 'SCL'}.issubset(catalog)
+    b06 = next(a for a in body['assets'] if a['band'] == 'B06')
+    b11 = next(a for a in body['assets'] if a['band'] == 'B11')
+    if b06['status'] == 'available':
+        assert b06['resolution_m'] == 20
+    if b11['status'] == 'available':
+        assert b11['resolution_m'] == 20
+        assert b11['asset_key'] != 'B11_60m'

@@ -232,3 +232,214 @@ class SceneCloudMaskResponse(BaseModel):
     processed_at_utc: datetime | None = None
     error_message: str | None = None
     artifacts: list[CloudMaskedArtifact] = Field(default_factory=list)
+
+
+class AlignedRasterArtifact(BaseModel):
+    band: Literal['B06', 'B11', 'SCL']
+    file_name: str
+    resampling_method: str
+    source_resolution_m: float
+    destination_resolution_m: float
+    effective_native_resolution_m: float
+    native_resolution_note: str
+    dtype: str
+    nodata: float | int | None = None
+    width: int
+    height: int
+    crs: str
+    transform: list[float]
+    bounds: RasterBounds
+    pixel_resolution: RasterPixelResolution
+    file_size_bytes: int
+
+
+class SceneAlignmentResponse(BaseModel):
+    scene_id: UUID
+    scene_identifier: str
+    status: Literal['not_processed', 'processing', 'completed', 'failed']
+    reference_band: str = 'B02'
+    reference_grid_resolution_m: float = 10.0
+    resampling_method: str = 'bilinear'
+    provenance_note: str
+    native_resolution_note: str
+    processed_at_utc: datetime | None = None
+    error_message: str | None = None
+    artifacts: list[AlignedRasterArtifact] = Field(default_factory=list)
+
+
+StandardFeatureIdLiteral = Literal[
+    'FDI_STANDARD',
+    'FDI_GREEN_RED_EXPERIMENTAL',
+    'NDMI',
+]
+
+
+class StandardSpectralFeatureArtifact(BaseModel):
+    formula_id: StandardFeatureIdLiteral
+    label: str
+    file_name: str
+    relative_output_path: str
+    formula: str
+    reference_doi: str | None = None
+    wavelength_constants_nm: dict[str, float] = Field(default_factory=dict)
+    input_bands: list[str] = Field(default_factory=list)
+    native_band_resolutions_m: dict[str, int] = Field(default_factory=dict)
+    output_resolution_m: float = 10.0
+    resampling_method: str
+    scientific_note: str
+    dtype: str = 'float32'
+    nodata: float = -9999.0
+    width: int
+    height: int
+    crs: str
+    transform: list[float]
+    bounds: RasterBounds
+    wgs84_bounds: RasterBounds
+    pixel_resolution: RasterPixelResolution
+    valid_pixel_count: int
+    invalid_pixel_count: int
+    total_pixel_count: int
+    valid_pixel_pct: float
+    min: float
+    max: float
+    mean: float
+    file_size_bytes: int
+    preview_url: str
+    processed_at_utc: datetime
+
+
+class SceneStandardIndicesResponse(BaseModel):
+    scene_id: UUID
+    scene_identifier: str
+    status: Literal['not_processed', 'processing', 'completed', 'failed']
+    is_spectral_indicator_only: bool = True
+    disclaimer: str = (
+        'Spectral indices identify reflectance patterns associated with floating materials. '
+        'They cannot independently confirm plastic composition or identify individual plastic objects.'
+    )
+    provenance_note: str
+    reflectance_scaling: ReflectanceScalingInfo | None = None
+    processed_at_utc: datetime | None = None
+    error_message: str | None = None
+    features: list[StandardSpectralFeatureArtifact] = Field(default_factory=list)
+
+
+WaterMaskLayerIdLiteral = Literal[
+    'WATER_MASK',
+    'FDI_STANDARD_WATER_MASKED',
+    'NDMI_WATER_MASKED',
+    'FDI_EXPERIMENTAL_WATER_MASKED',
+]
+
+
+class WaterMaskedArtifact(BaseModel):
+    layer_name: WaterMaskLayerIdLiteral
+    label: str
+    file_name: str
+    relative_output_path: str
+    dtype: str
+    nodata: float | int
+    width: int
+    height: int
+    crs: str
+    transform: list[float]
+    bounds: RasterBounds
+    wgs84_bounds: RasterBounds
+    pixel_resolution: RasterPixelResolution
+    total_pixels: int
+    water_pixels: int
+    valid_water_pixels: int
+    excluded_pixels: int
+    valid_pct: float
+    min: float | None = None
+    max: float | None = None
+    mean: float | None = None
+    file_size_bytes: int
+    preview_url: str
+
+
+class SceneWaterMaskResponse(BaseModel):
+    scene_id: UUID
+    scene_identifier: str
+    status: Literal['not_processed', 'processing', 'completed', 'failed']
+    resampling_method: str = 'nearest'
+    valid_scl_class: int = 6
+    is_scl_derived_water_mask: bool = True
+    disclaimer: str = (
+        'Water masking uses Sentinel-2 Scene Classification Layer class 6. '
+        'It identifies pixels classified as water, including inland water bodies, '
+        'and does not independently establish marine water or plastic presence.'
+    )
+    provenance_note: str
+    scl_available: bool = False
+    total_pixels: int | None = None
+    water_pixels: int | None = None
+    water_pixel_pct: float | None = None
+    processed_at_utc: datetime | None = None
+    error_message: str | None = None
+    artifacts: list[WaterMaskedArtifact] = Field(default_factory=list)
+
+
+ConfounderLayerIdLiteral = Literal[
+    'VEGETATION_LIKE_INDICATOR',
+    'BRIGHT_SURFACE_INDICATOR',
+    'TURBIDITY_LIKE_INDICATOR',
+    'SPECTRAL_AMBIGUITY_INDICATOR',
+    'SPECTRAL_QUALITY_FLAGS',
+]
+
+
+class ConfounderQualityFlagCounts(BaseModel):
+    total_pixels: int
+    valid_clear_water_pixels: int
+    invalid_or_non_water_pixels: int
+    cloud_contaminated_pixels: int
+    shadow_contaminated_pixels: int
+    ambiguous_water_pixels: int
+    insufficient_evidence_pixels: int
+
+
+class ConfounderArtifact(BaseModel):
+    layer_name: ConfounderLayerIdLiteral
+    label: str
+    file_name: str
+    relative_output_path: str
+    dtype: str
+    nodata: float | int
+    width: int
+    height: int
+    crs: str
+    transform: list[float]
+    bounds: RasterBounds
+    wgs84_bounds: RasterBounds
+    pixel_resolution: RasterPixelResolution
+    valid_pixel_count: int
+    excluded_pixel_count: int
+    total_pixel_count: int
+    valid_pct: float
+    min: float | None = None
+    max: float | None = None
+    mean: float | None = None
+    scientific_note: str
+    file_size_bytes: int
+    preview_url: str
+
+
+class SceneConfoundersResponse(BaseModel):
+    scene_id: UUID
+    scene_identifier: str
+    algorithm_version: str = 'confounders-v1.0-experimental'
+    status: Literal['not_processed', 'processing', 'completed', 'failed']
+    is_experimental_indicator_only: bool = True
+    disclaimer: str = (
+        'Spectral confounder indicators highlight reflectance patterns potentially associated with '
+        'vegetation, bright surface features, turbidity, or spectral ambiguity. They are experimental '
+        'indicators only and cannot independently confirm Sargassum, sea foam, turbidity, or plastic.'
+    )
+    provenance_note: str
+    thresholds: dict[str, float] = Field(default_factory=dict)
+    quality_flag_definitions: dict[str, str] = Field(default_factory=dict)
+    quality_summary: ConfounderQualityFlagCounts | None = None
+    processed_at_utc: datetime | None = None
+    error_message: str | None = None
+    artifacts: list[ConfounderArtifact] = Field(default_factory=list)

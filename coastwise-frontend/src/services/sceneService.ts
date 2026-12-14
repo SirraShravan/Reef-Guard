@@ -4,11 +4,15 @@ import type {
   AssetDownloadResponse,
   RasterInspectionResponse,
   SatelliteSceneItem,
+  SceneAlignmentResponse,
   SceneAssetsResponse,
   SceneCloudMaskResponse,
+  SceneConfoundersResponse,
   SceneDiscoverPayload,
   SceneDiscoverResponse,
   SceneIndicesResponse,
+  SceneStandardIndicesResponse,
+  SceneWaterMaskResponse,
 } from '../types/scene';
 import { ApiClientError } from '../types/api';
 import { apiRequest, simulateMockDelay, USE_MOCK_DATA } from './apiClient';
@@ -214,6 +218,174 @@ export const sceneService = {
 
     return apiRequest<SceneCloudMaskResponse>(
       `/scenes/${encodeURIComponent(sceneId)}/cloud-mask`,
+      { signal }
+    );
+  },
+
+  async processAlignment(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneAlignmentResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_ALIGNMENT',
+        message: 'Raster alignment requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneAlignmentResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/process-alignment`,
+      {
+        method: 'POST',
+        signal,
+        timeoutMs: 180000,
+      }
+    );
+  },
+
+  async getAlignment(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneAlignmentResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_ALIGNMENT',
+        message: 'Raster alignment status requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneAlignmentResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/alignment`,
+      { signal }
+    );
+  },
+
+  async processStandardIndices(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneStandardIndicesResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_STANDARD_INDICES',
+        message: 'Standard FDI & NDMI processing requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneStandardIndicesResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/process-standard-indices`,
+      {
+        method: 'POST',
+        signal,
+        timeoutMs: 180000,
+      }
+    );
+  },
+
+  async getStandardIndices(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneStandardIndicesResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_STANDARD_INDICES',
+        message: 'Standard FDI & NDMI status requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneStandardIndicesResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/standard-indices`,
+      { signal }
+    );
+  },
+
+  async processWaterMask(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneWaterMaskResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_WATER_MASK',
+        message: 'SCL water masking requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneWaterMaskResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/process-water-mask`,
+      {
+        method: 'POST',
+        signal,
+        timeoutMs: 180000,
+      }
+    );
+  },
+
+  async getWaterMask(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneWaterMaskResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_WATER_MASK',
+        message: 'SCL water mask status requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneWaterMaskResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/water-mask`,
+      { signal }
+    );
+  },
+
+  async processConfounders(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneConfoundersResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_CONFOUNDERS',
+        message: 'Spectral confounder analysis requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneConfoundersResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/process-confounders`,
+      {
+        method: 'POST',
+        signal,
+        timeoutMs: 180000,
+      }
+    );
+  },
+
+  async getConfounders(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<SceneConfoundersResponse> {
+    if (USE_MOCK_DATA) {
+      await simulateMockDelay(100, signal);
+      throw new ApiClientError({
+        status: 503,
+        code: 'MOCK_MODE_NO_CONFOUNDERS',
+        message: 'Spectral confounder status requires FastAPI backend (VITE_USE_MOCK_DATA=false).',
+      });
+    }
+
+    return apiRequest<SceneConfoundersResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/confounders`,
       { signal }
     );
   },

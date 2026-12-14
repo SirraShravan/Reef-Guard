@@ -1,4 +1,4 @@
-"""Controlled multi-band Sentinel-2 L2A raster downloader (Milestone 3.2: B02, B03, B04, B08)."""
+"""Controlled multi-band Sentinel-2 L2A raster downloader (B02, B03, B04, B06, B08, B11, SCL)."""
 
 import hashlib
 import os
@@ -20,18 +20,20 @@ from app.models.satellite_scene import SatelliteScene
 from app.repositories.scene_repo import SceneRepository
 from app.schemas.scene import AssetDownloadResponse
 from app.services.cdse_auth import cdse_auth_service
-from app.services.satellite_ingestion import _validate_asset
+from app.services.satellite_ingestion import (
+    DOWNLOADABLE_BAND_KEYS,
+    TARGET_SENTINEL2_BANDS,
+    asset_matches_expected_gsd,
+    select_stac_asset_for_band,
+    _validate_asset,
+)
 
 CDSE_DOWNLOAD_PROVIDER = 'Copernicus Data Space Ecosystem (OData / OIDC)'
-ALLOWED_B02_KEYS = ('B02_10m', 'B02', 'B02_20m', 'B02_60m')
+ALLOWED_B02_KEYS = ('B02_10m', 'B02')
 SUPPORTED_BAND_KEYS: dict[str, tuple[str, ...]] = {
-    'B02': ('B02_10m', 'B02', 'B02_20m', 'B02_60m'),
-    'B03': ('B03_10m', 'B03', 'B03_20m', 'B03_60m'),
-    'B04': ('B04_10m', 'B04', 'B04_20m', 'B04_60m'),
-    'B06': ('B06_20m', 'B06'),
-    'B08': ('B08_10m', 'B08'),
-    'B11': ('B11_20m', 'B11', 'B11_60m'),
-    'SCL': ('SCL_20m', 'SCL', 'SCL_60m'),
+    band: aliases
+    for band, aliases in TARGET_SENTINEL2_BANDS
+    if band in DOWNLOADABLE_BAND_KEYS
 }
 
 _in_flight_lock = threading.Lock()
@@ -266,18 +268,26 @@ class RasterDownloadService:
 
         matched_key: str | None = None
         if normalized_req in assets_dict and isinstance(assets_dict[normalized_req], dict):
+            candidate_asset = assets_dict[normalized_req]
+            if not asset_matches_expected_gsd(band, normalized_req, candidate_asset):
+                raise HTTPException(
+                    status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+                    detail=(
+                        f"Refusing to download '{normalized_req}' for {band}: "
+                        'incorrect native resolution (e.g. B11_60m is not a substitute for B11_20m).'
+                    ),
+                )
             matched_key = normalized_req
         else:
-            for cand in SUPPORTED_BAND_KEYS[band]:
-                if cand in assets_dict and isinstance(assets_dict[cand], dict):
-                    matched_key = cand
-                    break
-
-        if matched_key is None:
-            raise HTTPException(
-                status_code=status.HTTP_404_NOT_FOUND,
-                detail=f'No {band} STAC asset metadata found for this scene.',
+            selected_key, _selected_asset, select_msg = select_stac_asset_for_band(
+                band, SUPPORTED_BAND_KEYS[band], assets_dict
             )
+            matched_key = selected_key
+            if matched_key is None:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail=select_msg or f'No {band} STAC asset metadata found for this scene.',
+                )
 
         asset_meta = assets_dict[matched_key]
         asset_status, validation_msg = _validate_asset(

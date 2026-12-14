@@ -47,6 +47,7 @@ npm run dev
 | `hotspotService.ts` | `useHotspots` | `GET /api/hotspots` |
 | `environmentService.ts` | `useMetoceanVectors` | `GET /api/environment` |
 | `driftService.ts` | `useDriftRuns` | `GET /api/drift-runs`, `GET /api/drift-runs/{run_id}` |
+| `sceneService.ts` | `LayerAndFilterPanel` | Scene STAC assets, download/inspect (B02, B03, B04, B06, B08, B11, SCL), indices, cloud mask, B06/B11 10 m alignment |
 
 ---
 

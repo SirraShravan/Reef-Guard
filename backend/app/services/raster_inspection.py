@@ -65,8 +65,6 @@ def _get_storage_root() -> Path:
 def _match_band_for_asset_key(asset_key: str) -> str:
     cleaned = asset_key.strip()
     upper = cleaned.upper()
-    if cleaned in ('B06', 'B06_20m') or upper.startswith('B06_'):
-        return 'B06'
     for band, aliases in TARGET_SENTINEL2_BANDS:
         if cleaned == band or upper == band or cleaned in aliases or upper.startswith(f'{band}_'):
             return band

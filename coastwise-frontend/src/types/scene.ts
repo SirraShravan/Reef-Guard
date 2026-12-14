@@ -141,12 +141,29 @@ export interface RasterInspectionResponse {
 }
 
 export type SpectralIndexName = 'NDVI' | 'NDWI' | 'FDI';
+export type StandardFeatureId = 'FDI_STANDARD' | 'FDI_GREEN_RED_EXPERIMENTAL' | 'NDMI';
+export type WaterMaskLayerName =
+  | 'WATER_MASK'
+  | 'FDI_STANDARD_WATER_MASKED'
+  | 'NDMI_WATER_MASKED'
+  | 'FDI_EXPERIMENTAL_WATER_MASKED';
+export type ConfounderLayerName =
+  | 'VEGETATION_LIKE_INDICATOR'
+  | 'BRIGHT_SURFACE_INDICATOR'
+  | 'TURBIDITY_LIKE_INDICATOR'
+  | 'SPECTRAL_AMBIGUITY_INDICATOR'
+  | 'SPECTRAL_QUALITY_FLAGS';
 export type CloudMaskLayerName =
   | 'CLOUD_MASK'
   | 'NDVI_CLOUD_MASKED'
   | 'NDWI_CLOUD_MASKED'
   | 'FDI_CLOUD_MASKED';
-export type SpectralOverlayLayerName = SpectralIndexName | CloudMaskLayerName;
+export type SpectralOverlayLayerName =
+  | SpectralIndexName
+  | StandardFeatureId
+  | WaterMaskLayerName
+  | ConfounderLayerName
+  | CloudMaskLayerName;
 
 export interface ReflectanceScalingInfo {
   quantification_value: number;
@@ -237,4 +254,182 @@ export interface SceneCloudMaskResponse {
   processed_at_utc: string | null;
   error_message: string | null;
   artifacts: CloudMaskedArtifact[];
+}
+
+export type AlignmentBandName = 'B06' | 'B11' | 'SCL';
+
+export interface AlignedRasterArtifact {
+  band: AlignmentBandName;
+  file_name: string;
+  resampling_method: string;
+  source_resolution_m: number;
+  destination_resolution_m: number;
+  effective_native_resolution_m: number;
+  native_resolution_note: string;
+  dtype: string;
+  nodata: number | null;
+  width: number;
+  height: number;
+  crs: string;
+  transform: number[];
+  bounds: RasterBounds;
+  pixel_resolution: RasterPixelResolution;
+  file_size_bytes: number;
+}
+
+export interface SceneAlignmentResponse {
+  scene_id: string;
+  scene_identifier: string;
+  status: 'not_processed' | 'processing' | 'completed' | 'failed';
+  reference_band: string;
+  reference_grid_resolution_m: number;
+  resampling_method: string;
+  provenance_note: string;
+  native_resolution_note: string;
+  processed_at_utc: string | null;
+  error_message: string | null;
+  artifacts: AlignedRasterArtifact[];
+}
+
+export interface StandardSpectralFeatureArtifact {
+  formula_id: StandardFeatureId;
+  label: string;
+  file_name: string;
+  relative_output_path: string;
+  formula: string;
+  reference_doi: string | null;
+  wavelength_constants_nm: Record<string, number>;
+  input_bands: string[];
+  native_band_resolutions_m: Record<string, number>;
+  output_resolution_m: number;
+  resampling_method: string;
+  scientific_note: string;
+  dtype: string;
+  nodata: number;
+  width: number;
+  height: number;
+  crs: string;
+  transform: number[];
+  bounds: RasterBounds;
+  wgs84_bounds: RasterBounds;
+  pixel_resolution: RasterPixelResolution;
+  valid_pixel_count: number;
+  invalid_pixel_count: number;
+  total_pixel_count: number;
+  valid_pixel_pct: number;
+  min: number;
+  max: number;
+  mean: number;
+  file_size_bytes: number;
+  preview_url: string;
+  processed_at_utc: string;
+}
+
+export interface SceneStandardIndicesResponse {
+  scene_id: string;
+  scene_identifier: string;
+  status: 'not_processed' | 'processing' | 'completed' | 'failed';
+  is_spectral_indicator_only: boolean;
+  disclaimer: string;
+  provenance_note: string;
+  reflectance_scaling: ReflectanceScalingInfo | null;
+  processed_at_utc: string | null;
+  error_message: string | null;
+  features: StandardSpectralFeatureArtifact[];
+}
+
+export interface WaterMaskedArtifact {
+  layer_name: WaterMaskLayerName;
+  label: string;
+  file_name: string;
+  relative_output_path: string;
+  dtype: string;
+  nodata: number;
+  width: number;
+  height: number;
+  crs: string;
+  transform: number[];
+  bounds: RasterBounds;
+  wgs84_bounds: RasterBounds;
+  pixel_resolution: RasterPixelResolution;
+  total_pixels: number;
+  water_pixels: number;
+  valid_water_pixels: number;
+  excluded_pixels: number;
+  valid_pct: number;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  file_size_bytes: number;
+  preview_url: string;
+}
+
+export interface SceneWaterMaskResponse {
+  scene_id: string;
+  scene_identifier: string;
+  status: 'not_processed' | 'processing' | 'completed' | 'failed';
+  resampling_method: string;
+  valid_scl_class: number;
+  is_scl_derived_water_mask: boolean;
+  disclaimer: string;
+  provenance_note: string;
+  scl_available: boolean;
+  total_pixels: number | null;
+  water_pixels: number | null;
+  water_pixel_pct: number | null;
+  processed_at_utc: string | null;
+  error_message: string | null;
+  artifacts: WaterMaskedArtifact[];
+}
+
+export interface ConfounderQualityFlagCounts {
+  total_pixels: number;
+  valid_clear_water_pixels: number;
+  invalid_or_non_water_pixels: number;
+  cloud_contaminated_pixels: number;
+  shadow_contaminated_pixels: number;
+  ambiguous_water_pixels: number;
+  insufficient_evidence_pixels: number;
+}
+
+export interface ConfounderArtifact {
+  layer_name: ConfounderLayerName;
+  label: string;
+  file_name: string;
+  relative_output_path: string;
+  dtype: string;
+  nodata: number;
+  width: number;
+  height: number;
+  crs: string;
+  transform: number[];
+  bounds: RasterBounds;
+  wgs84_bounds: RasterBounds;
+  pixel_resolution: RasterPixelResolution;
+  valid_pixel_count: number;
+  excluded_pixel_count: number;
+  total_pixel_count: number;
+  valid_pct: number;
+  min: number | null;
+  max: number | null;
+  mean: number | null;
+  scientific_note: string;
+  file_size_bytes: number;
+  preview_url: string;
+}
+
+export interface SceneConfoundersResponse {
+  scene_id: string;
+  scene_identifier: string;
+  algorithm_version: string;
+  status: 'not_processed' | 'processing' | 'completed' | 'failed';
+  is_experimental_indicator_only: boolean;
+  disclaimer: string;
+  provenance_note: string;
+  thresholds: Record<string, number>;
+  quality_flag_definitions: Record<string, string>;
+  quality_summary: ConfounderQualityFlagCounts | null;
+  processed_at_utc: string | null;
+  error_message: string | null;
+  artifacts: ConfounderArtifact[];
 }

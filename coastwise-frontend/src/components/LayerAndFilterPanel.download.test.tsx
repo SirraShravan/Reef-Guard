@@ -227,4 +227,106 @@ describe('LayerAndFilterPanel B02 download interaction', () => {
     });
     expect(onRetryScenes).toHaveBeenCalledTimes(1);
   });
+
+  it('shows native 20m B06/B11 and disables alignment until B02, B06, and B11 are downloaded', async () => {
+    const fetchMock = vi.fn((input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = String(input);
+      const method = init?.method ?? 'GET';
+      if (url.endsWith(`/scenes/${SCENE_ID}/assets`) && method === 'GET') {
+        return Promise.resolve(
+          new Response(
+            JSON.stringify({
+              ...makeAssetsResponse('not_downloaded'),
+              available_count: 3,
+              assets: [
+                {
+                  band: 'B02',
+                  asset_key: 'B02_10m',
+                  status: 'available',
+                  url: 'https://example.com/B02.jp2',
+                  media_type: 'image/jp2',
+                  title: 'Blue',
+                  roles: ['data'],
+                  resolution_m: 10,
+                  validation_message: null,
+                  download_status: 'completed',
+                  file_size_bytes: 1,
+                  sha256: null,
+                  downloaded_at_utc: null,
+                  download_error: null,
+                },
+                {
+                  band: 'B06',
+                  asset_key: 'B06_20m',
+                  status: 'available',
+                  url: 'https://example.com/B06.jp2',
+                  media_type: 'image/jp2',
+                  title: 'Red edge',
+                  roles: ['data'],
+                  resolution_m: 20,
+                  validation_message: null,
+                  download_status: 'not_downloaded',
+                  file_size_bytes: null,
+                  sha256: null,
+                  downloaded_at_utc: null,
+                  download_error: null,
+                },
+                {
+                  band: 'B11',
+                  asset_key: 'B11_20m',
+                  status: 'available',
+                  url: 'https://example.com/B11.jp2',
+                  media_type: 'image/jp2',
+                  title: 'SWIR',
+                  roles: ['data'],
+                  resolution_m: 20,
+                  validation_message: null,
+                  download_status: 'not_downloaded',
+                  file_size_bytes: null,
+                  sha256: null,
+                  downloaded_at_utc: null,
+                  download_error: null,
+                },
+              ],
+            }),
+            { status: 200, headers: { 'Content-Type': 'application/json' } }
+          )
+        );
+      }
+      return Promise.reject(new Error(`Unexpected fetch: ${method} ${url}`));
+    });
+    globalThis.fetch = fetchMock as typeof globalThis.fetch;
+
+    render(
+      <LayerAndFilterPanel
+        layers={defaultLayers}
+        onToggleLayer={vi.fn()}
+        activeClasses={defaultClasses}
+        onToggleClass={vi.fn()}
+        minConfidence={0.5}
+        onChangeMinConfidence={vi.fn()}
+        detections={[]}
+        hotspots={[]}
+        selectedDetectionId={null}
+        selectedHotspotId={null}
+        onSelectDetection={vi.fn()}
+        onSelectHotspot={vi.fn()}
+        scenes={[mockScene]}
+        activeBasinName="Bay of Bengal"
+      />
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Scenes \(1\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Inspect Assets/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/B06 · native 20m/i)).toBeTruthy();
+      expect(screen.getByText(/B11 · native 20m/i)).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Download B06/i })).toBeTruthy();
+      expect(screen.getByRole('button', { name: /Download B11/i })).toBeTruthy();
+    });
+
+    const alignBtn = screen.getByRole('button', { name: /Align to B02 grid/i }) as HTMLButtonElement;
+    expect(alignBtn.disabled).toBe(true);
+  });
 });

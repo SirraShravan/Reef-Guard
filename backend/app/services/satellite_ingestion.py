@@ -37,15 +37,32 @@ from app.schemas.scene import (
     SceneValidationLiteral,
 )
 
+# Catalog bands for STAC inspection. Aliases prefer native GSD (10 m or 20 m).
+# Incorrect-resolution products (e.g. B11_60m) are never accepted silently.
 TARGET_SENTINEL2_BANDS: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ('B02', ('B02_10m', 'B02', 'B02_20m', 'B02_60m')),
-    ('B03', ('B03_10m', 'B03', 'B03_20m', 'B03_60m')),
-    ('B04', ('B04_10m', 'B04', 'B04_20m', 'B04_60m')),
+    ('B02', ('B02_10m', 'B02')),
+    ('B03', ('B03_10m', 'B03')),
+    ('B04', ('B04_10m', 'B04')),
+    ('B06', ('B06_20m', 'B06')),
     ('B08', ('B08_10m', 'B08')),
-    ('B11', ('B11_20m', 'B11', 'B11_60m')),
-    ('SCL', ('SCL_20m', 'SCL', 'SCL_60m')),
-    ('TCI', ('TCI_10m', 'TCI', 'TCI_20m', 'TCI_60m')),
+    ('B11', ('B11_20m', 'B11')),
+    ('SCL', ('SCL_20m', 'SCL')),
+    ('TCI', ('TCI_10m', 'TCI')),
 )
+
+EXPECTED_NATIVE_GSD_M: dict[str, int] = {
+    'B02': 10,
+    'B03': 10,
+    'B04': 10,
+    'B06': 20,
+    'B08': 10,
+    'B11': 20,
+    'SCL': 20,
+    'TCI': 10,
+}
+
+# Downloadable reflectance / classification rasters (TCI is catalog-only).
+DOWNLOADABLE_BAND_KEYS: tuple[str, ...] = ('B02', 'B03', 'B04', 'B06', 'B08', 'B11', 'SCL')
 
 SUPPORTED_MEDIA_TYPES = {
     'image/jp2',
@@ -335,21 +352,9 @@ class SatelliteIngestionService:
         counts = {'available': 0, 'missing': 0, 'invalid': 0, 'unsupported': 0}
 
         for band, candidate_keys in TARGET_SENTINEL2_BANDS:
-            matched_key: str | None = None
-            matched_asset: dict[str, Any] | None = None
-
-            for cand in candidate_keys:
-                if cand in assets_dict and isinstance(assets_dict[cand], dict):
-                    matched_key = cand
-                    matched_asset = assets_dict[cand]
-                    break
-
-            if matched_asset is None:
-                for k, v in assets_dict.items():
-                    if k.upper().startswith(band) and isinstance(v, dict):
-                        matched_key = k
-                        matched_asset = v
-                        break
+            matched_key, matched_asset, reject_msg = select_stac_asset_for_band(
+                band, candidate_keys, assets_dict
+            )
 
             if matched_asset is None or matched_key is None:
                 counts['missing'] += 1
@@ -357,7 +362,7 @@ class SatelliteIngestionService:
                     SceneAssetDetail(
                         band=band,
                         status='missing',
-                        validation_message=f'No STAC asset found for band {band}.',
+                        validation_message=reject_msg or f'No STAC asset found for band {band}.',
                     )
                 )
                 continue
@@ -443,6 +448,66 @@ def _infer_resolution_m(
     if km:
         return int(km.group(1))
     return None
+
+
+def asset_matches_expected_gsd(band: str, asset_key: str, asset: dict[str, Any]) -> bool:
+    """Return True if the asset is the expected native Sentinel-2 GSD for this band."""
+    expected = EXPECTED_NATIVE_GSD_M.get(band)
+    if expected is None:
+        return True
+    roles = asset.get('roles')
+    roles_list = [str(r) for r in roles] if isinstance(roles, list) else []
+    inferred = _infer_resolution_m(asset_key, asset, roles_list)
+    if inferred is None:
+        # Bare aliases such as "B11" without gsd metadata are treated as the native product.
+        return not _KEY_RES_RE.search(asset_key)
+    return inferred == expected
+
+
+def select_stac_asset_for_band(
+    band: str,
+    candidate_keys: tuple[str, ...],
+    assets_dict: dict[str, Any],
+) -> tuple[str | None, dict[str, Any] | None, str | None]:
+    """Pick the native-GSD STAC asset for a catalog band.
+
+    Returns (matched_key, asset, rejection_message). Wrong-resolution aliases
+    such as B11_60m are never selected.
+    """
+    expected = EXPECTED_NATIVE_GSD_M.get(band)
+    rejected: list[str] = []
+
+    for cand in candidate_keys:
+        asset = assets_dict.get(cand)
+        if not isinstance(asset, dict):
+            continue
+        if asset_matches_expected_gsd(band, cand, asset):
+            return cand, asset, None
+        rejected.append(cand)
+
+    prefix = band.upper()
+    for key, asset in assets_dict.items():
+        if not isinstance(asset, dict):
+            continue
+        upper = key.upper()
+        if upper != prefix and not upper.startswith(f'{prefix}_'):
+            continue
+        if asset_matches_expected_gsd(band, key, asset):
+            return key, asset, None
+        rejected.append(key)
+
+    if rejected:
+        unique = ', '.join(dict.fromkeys(rejected))
+        expected_label = f'{expected}m' if expected is not None else 'native'
+        return (
+            None,
+            None,
+            (
+                f'No native {expected_label} STAC asset found for band {band}. '
+                f'Rejected incorrect-resolution candidate(s): {unique}.'
+            ),
+        )
+    return None, None, f'No STAC asset found for band {band}.'
 
 
 def _validate_asset(href: Any, media_type: Any) -> tuple[AssetStatusLiteral, str | None]:

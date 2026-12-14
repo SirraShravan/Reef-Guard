@@ -17,7 +17,7 @@ REEFGUARD stores marine areas of interest, satellite scene metadata, candidate d
 - FastAPI service (`backend/app`) with health, dashboard, basins, detections, hotspots, environment, drift-run, copilot, and satellite-scene routes.
 - PostgreSQL 16 + PostGIS 3.4 via Docker Compose, SQLAlchemy models, Alembic migration, and an idempotent demonstration seed (`backend/scripts/seed.py`).
 - CDSE STAC discovery and metadata ingestion. Raster bytes are not downloaded during discovery.
-- Authenticated download and validation of Sentinel-2 L2A assets (including B02, B03, B04, and B08), plus raster metadata inspection.
+- Authenticated download and validation of Sentinel-2 L2A assets (B02, B03, B04, B06, B08, B11, SCL), plus raster metadata inspection. Native 20 m B06/B11 can be bilinearly aligned onto the existing 10 m B02 grid without modifying original JP2 files.
 - Georeferenced Float32 **NDVI**, **NDWI**, and **FDI** GeoTIFFs and PNG previews from downloaded L2A surface reflectance.
 - Sentinel-2 Scene Classification Layer (SCL) cloud, shadow, and invalid-pixel masking of those indices. Unmasked GeoTIFFs are kept.
 - React + TypeScript + Vite + MapLibre dashboard that calls the API. `VITE_USE_MOCK_DATA=true` uses offline fixtures in `coastwise-frontend/src/data/mockMarineData.ts`. Failed live requests show an error and do not silently switch to mock data.
