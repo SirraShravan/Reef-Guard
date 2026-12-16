@@ -1,0 +1,346 @@
+{
+  "model_id": "random_forest_marida_geo_holdout_20261216T182448Z",
+  "model_type": "random_forest",
+  "calibration_method": "temperature",
+  "temperature": 3.9098,
+  "is_calibrated": true,
+  "feature_schema_version": "3.7.0",
+  "taxonomy_version": "3.7.0",
+  "harmonization_version": "3.7.0",
+  "random_seed": 42,
+  "dependency_versions": {
+    "scikit_learn": "1.10.0",
+    "xgboost": "3.4.1",
+    "numpy": "2.5.5"
+  },
+  "calibration_split": {
+    "dataset_id": "marida_val_scene_disjoint",
+    "scenes": [
+      "S2_29-8-17_51RVQ"
+    ],
+    "mgrs_regions": [
+      "51RVQ"
+    ],
+    "sample_count": 180,
+    "class_counts": {
+      "plastic_like_debris": 17,
+      "water_background": 163
+    },
+    "disjoint_from_train_scenes": true,
+    "disjoint_from_test_mgrs": true
+  },
+  "calibration_split_metrics": {
+    "before": {
+      "n_bins": 10,
+      "sample_count": 180,
+      "accuracy": 0.3,
+      "balanced_accuracy": 0.5872,
+      "macro_f1": 0.337,
+      "ece": 0.6002,
+      "brier_score": 1.1029,
+      "multiclass_log_loss": 1.7975,
+      "reliability_diagram": [
+        {
+          "bin": "0.3-0.4",
+          "count": 1,
+          "mean_confidence": 0.3013,
+          "empirical_accuracy": 0.0
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 3,
+          "mean_confidence": 0.4552,
+          "empirical_accuracy": 1.0
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 6,
+          "mean_confidence": 0.5344,
+          "empirical_accuracy": 0.6667
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 10,
+          "mean_confidence": 0.6623,
+          "empirical_accuracy": 0.3
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 13,
+          "mean_confidence": 0.7747,
+          "empirical_accuracy": 0.0
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 55,
+          "mean_confidence": 0.8591,
+          "empirical_accuracy": 0.1273
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 92,
+          "mean_confidence": 0.9604,
+          "empirical_accuracy": 0.4022
+        }
+      ],
+      "per_class_calibration": {
+        "water_background": {
+          "support": 163,
+          "ece_ovr": 0.6148,
+          "brier_ovr": 0.5427
+        }
+      }
+    },
+    "after": {
+      "n_bins": 10,
+      "sample_count": 180,
+      "accuracy": 0.3,
+      "balanced_accuracy": 0.5872,
+      "macro_f1": 0.337,
+      "ece": 0.3734,
+      "brier_score": 0.672,
+      "multiclass_log_loss": 0.9819,
+      "reliability_diagram": [
+        {
+          "bin": "0.2-0.3",
+          "count": 8,
+          "mean_confidence": 0.2665,
+          "empirical_accuracy": 0.875
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 5,
+          "mean_confidence": 0.3469,
+          "empirical_accuracy": 1.0
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 10,
+          "mean_confidence": 0.4833,
+          "empirical_accuracy": 0.4
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 74,
+          "mean_confidence": 0.5616,
+          "empirical_accuracy": 0.2568
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 60,
+          "mean_confidence": 0.6309,
+          "empirical_accuracy": 0.2167
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 23,
+          "mean_confidence": 0.732,
+          "empirical_accuracy": 0.2609
+        }
+      ],
+      "per_class_calibration": {
+        "water_background": {
+          "support": 163,
+          "ece_ovr": 0.535,
+          "brier_ovr": 0.3457
+        }
+      }
+    }
+  },
+  "geographic_holdout_metrics": {
+    "test_mgrs_regions": [
+      "18QYF",
+      "18QYG",
+      "36JUN",
+      "48PZC",
+      "50LLR",
+      "51PTS"
+    ],
+    "before": {
+      "n_bins": 10,
+      "sample_count": 12729,
+      "accuracy": 0.7889,
+      "balanced_accuracy": 0.801,
+      "macro_f1": 0.7075,
+      "ece": 0.0307,
+      "brier_score": 0.2903,
+      "multiclass_log_loss": 0.5046,
+      "reliability_diagram": [
+        {
+          "bin": "0.2-0.3",
+          "count": 1,
+          "mean_confidence": 0.2827,
+          "empirical_accuracy": 0.0
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 56,
+          "mean_confidence": 0.3619,
+          "empirical_accuracy": 0.5536
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 515,
+          "mean_confidence": 0.4736,
+          "empirical_accuracy": 0.3495
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 2116,
+          "mean_confidence": 0.549,
+          "empirical_accuracy": 0.5284
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 1814,
+          "mean_confidence": 0.6455,
+          "empirical_accuracy": 0.6963
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 1711,
+          "mean_confidence": 0.7491,
+          "empirical_accuracy": 0.8083
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 1924,
+          "mean_confidence": 0.8527,
+          "empirical_accuracy": 0.8638
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 4592,
+          "mean_confidence": 0.9717,
+          "empirical_accuracy": 0.9593
+        }
+      ],
+      "per_class_calibration": {
+        "plastic_like_debris": {
+          "support": 1351,
+          "ece_ovr": 0.0159,
+          "brier_ovr": 0.0171
+        },
+        "seaweed_sargassum_vegetation": {
+          "support": 204,
+          "ece_ovr": 0.012,
+          "brier_ovr": 0.0053
+        },
+        "other_natural_floating": {
+          "support": 184,
+          "ece_ovr": 0.0064,
+          "brier_ovr": 0.0057
+        },
+        "foam_surface_features": {
+          "support": 89,
+          "ece_ovr": 0.0288,
+          "brier_ovr": 0.0141
+        },
+        "turbid_sediment_water": {
+          "support": 3637,
+          "ece_ovr": 0.0378,
+          "brier_ovr": 0.1243
+        },
+        "water_background": {
+          "support": 7264,
+          "ece_ovr": 0.0385,
+          "brier_ovr": 0.1239
+        }
+      }
+    },
+    "after": {
+      "n_bins": 10,
+      "sample_count": 12729,
+      "accuracy": 0.7889,
+      "balanced_accuracy": 0.801,
+      "macro_f1": 0.7075,
+      "ece": 0.2716,
+      "brier_score": 0.4151,
+      "multiclass_log_loss": 0.7534,
+      "reliability_diagram": [
+        {
+          "bin": "0.2-0.3",
+          "count": 454,
+          "mean_confidence": 0.2737,
+          "empirical_accuracy": 0.685
+        },
+        {
+          "bin": "0.3-0.4",
+          "count": 2099,
+          "mean_confidence": 0.3643,
+          "empirical_accuracy": 0.6217
+        },
+        {
+          "bin": "0.4-0.5",
+          "count": 3947,
+          "mean_confidence": 0.4473,
+          "empirical_accuracy": 0.7416
+        },
+        {
+          "bin": "0.5-0.6",
+          "count": 2770,
+          "mean_confidence": 0.5507,
+          "empirical_accuracy": 0.7664
+        },
+        {
+          "bin": "0.6-0.7",
+          "count": 1910,
+          "mean_confidence": 0.6438,
+          "empirical_accuracy": 0.9649
+        },
+        {
+          "bin": "0.7-0.8",
+          "count": 1226,
+          "mean_confidence": 0.7405,
+          "empirical_accuracy": 0.991
+        },
+        {
+          "bin": "0.8-0.9",
+          "count": 284,
+          "mean_confidence": 0.8163,
+          "empirical_accuracy": 0.9894
+        },
+        {
+          "bin": "0.9-1.0",
+          "count": 39,
+          "mean_confidence": 0.9246,
+          "empirical_accuracy": 0.9487
+        }
+      ],
+      "per_class_calibration": {
+        "plastic_like_debris": {
+          "support": 1351,
+          "ece_ovr": 0.0768,
+          "brier_ovr": 0.0467
+        },
+        "seaweed_sargassum_vegetation": {
+          "support": 204,
+          "ece_ovr": 0.051,
+          "brier_ovr": 0.0102
+        },
+        "other_natural_floating": {
+          "support": 184,
+          "ece_ovr": 0.0375,
+          "brier_ovr": 0.0111
+        },
+        "foam_surface_features": {
+          "support": 89,
+          "ece_ovr": 0.0831,
+          "brier_ovr": 0.0192
+        },
+        "turbid_sediment_water": {
+          "support": 3637,
+          "ece_ovr": 0.0744,
+          "brier_ovr": 0.142
+        },
+        "water_background": {
+          "support": 7264,
+          "ece_ovr": 0.2069,
+          "brier_ovr": 0.1861
+        }
+      }
+    }
+  },
+  "calibrated_at_utc": "2026-12-16T18:34:02.400021+00:00",
+  "caveat": "Calibration reduces probability miscalibration on MARIDA ACOLITE water domains, but does not guarantee calibration under Sen2Cor L2A coastal domain shift or resolve class confusion."
+}

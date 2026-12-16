@@ -12,11 +12,14 @@ import type {
 } from '../types/coastwise';
 import { API_BASE_URL } from '../services/apiClient';
 import { CLASS_META, PRIORITY_META } from '../utils/classificationMeta';
+import type { CoastalGeoJsonPolygon } from '../types/coastal';
+import type { FloatingCandidateSummary } from '../types/scene';
 
 type GeoJsonGeometry =
   | { type: 'Point'; coordinates: [number, number] }
   | { type: 'LineString'; coordinates: [number, number][] }
-  | { type: 'Polygon'; coordinates: [number, number][][] };
+  | { type: 'Polygon'; coordinates: [number, number][][] }
+  | { type: 'MultiPolygon'; coordinates: [number, number][][][] };
 
 interface GeoJsonFeature {
   type: 'Feature';
@@ -47,6 +50,12 @@ interface MarineMapCanvasProps {
   isolatedDriftDetectionId?: string | null;
   activeSpectralOverlay?: ActiveSpectralOverlay | null;
   onClearSpectralOverlay?: () => void;
+  candidates?: FloatingCandidateSummary[];
+  candidatesVisible?: boolean;
+  selectedCandidateId?: string | null;
+  onSelectCandidate?: (candidate: FloatingCandidateSummary) => void;
+  coastalAoiGeometry?: CoastalGeoJsonPolygon | null;
+  coastalSceneFootprint?: CoastalGeoJsonPolygon | null;
 }
 
 const CARTO_DARK_GL_STYLE =
@@ -232,6 +241,12 @@ export const MarineMapCanvas: React.FC<MarineMapCanvasProps> = ({
   isolatedDriftDetectionId = null,
   activeSpectralOverlay = null,
   onClearSpectralOverlay,
+  candidates = [],
+  candidatesVisible = true,
+  selectedCandidateId = null,
+  onSelectCandidate,
+  coastalAoiGeometry = null,
+  coastalSceneFootprint = null,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -249,11 +264,15 @@ export const MarineMapCanvas: React.FC<MarineMapCanvasProps> = ({
 
   const detectionsRef = useRef(detections);
   const hotspotsRef = useRef(hotspots);
+  const candidatesRef = useRef(candidates);
+  const onSelectCandidateRef = useRef(onSelectCandidate);
 
   useEffect(() => {
     detectionsRef.current = detections;
     hotspotsRef.current = hotspots;
-  }, [detections, hotspots]);
+    candidatesRef.current = candidates;
+    onSelectCandidateRef.current = onSelectCandidate;
+  }, [detections, hotspots, candidates, onSelectCandidate]);
 
   // Initialize MapLibre instance
   useEffect(() => {
@@ -445,6 +464,61 @@ export const MarineMapCanvas: React.FC<MarineMapCanvasProps> = ({
         paint: {
           'line-color': ['get', 'color'],
           'line-width': ['case', ['get', 'selected'], 2.5, 1.5],
+        },
+      });
+
+      // 5b. Heuristic Potential Floating Material Candidates (distinct from verified detections)
+      addSourceSafe(map, 'floating-candidates-src', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      addLayerSafe(map, {
+        id: 'floating-candidates-fill',
+        type: 'fill',
+        source: 'floating-candidates-src',
+        paint: {
+          'fill-color': ['case', ['get', 'selected'], '#fde047', '#f59e0b'],
+          'fill-opacity': ['case', ['get', 'selected'], 0.55, 0.32],
+        },
+      });
+      addLayerSafe(map, {
+        id: 'floating-candidates-outline',
+        type: 'line',
+        source: 'floating-candidates-src',
+        paint: {
+          'line-color': ['case', ['get', 'selected'], '#fef08a', '#fbbf24'],
+          'line-width': ['case', ['get', 'selected'], 2.6, 1.4],
+          'line-dasharray': [2, 1.5],
+        },
+      });
+
+      // 5c. Selected Coastal AOI & Scene Footprint (Milestone 3.6)
+      addSourceSafe(map, 'coastal-aoi-src', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      addLayerSafe(map, {
+        id: 'coastal-aoi-outline',
+        type: 'line',
+        source: 'coastal-aoi-src',
+        paint: {
+          'line-color': '#38bdf8',
+          'line-width': 2,
+          'line-dasharray': [4, 2],
+        },
+      });
+
+      addSourceSafe(map, 'coastal-scene-footprint-src', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: [] },
+      });
+      addLayerSafe(map, {
+        id: 'coastal-scene-footprint-outline',
+        type: 'line',
+        source: 'coastal-scene-footprint-src',
+        paint: {
+          'line-color': '#2dd4bf',
+          'line-width': 1.8,
         },
       });
 
@@ -666,6 +740,34 @@ export const MarineMapCanvas: React.FC<MarineMapCanvasProps> = ({
     map.on('mouseleave', 'coastal-risk-points', hideTooltip);
     map.on('mouseleave', 'coastal-risk-lines', hideTooltip);
 
+    const handleCandidateClick = (e: maplibregl.MapLayerMouseEvent) => {
+      const id = e.features?.[0]?.properties?.candidate_id;
+      const found = candidatesRef.current.find((c) => c.candidate_id === id);
+      if (found) onSelectCandidateRef.current?.(found);
+    };
+
+    const showCandidateTooltip = (e: maplibregl.MapLayerMouseEvent) => {
+      map.getCanvas().style.cursor = 'pointer';
+      const id = e.features?.[0]?.properties?.candidate_id;
+      const cand = candidatesRef.current.find((c) => c.candidate_id === id);
+      if (!cand) return;
+      hoverPopup
+        .setLngLat(e.lngLat)
+        .setHTML(
+          `<div style="font-size:11px;line-height:1.4;max-width:240px">
+            <div style="font-family:JetBrains Mono,monospace;font-size:10px;color:#fbbf24;font-weight:700">${cand.candidate_id} · HEURISTIC CANDIDATE</div>
+            <div style="font-size:10px;color:#e2e8f0;margin-top:2px">Area: ${cand.estimated_area_m2.toFixed(0)} m² (${cand.estimated_area_ha.toFixed(3)} ha) · ${cand.pixel_count} px</div>
+            <div style="font-size:10px;color:#94a9c9;margin-top:2px">Mean FDI: ${cand.mean_fdi_standard.toFixed(4)} · Ambiguity: ${cand.mean_spectral_ambiguity.toFixed(2)}</div>
+            <div style="font-size:9px;color:#94a3b8;margin-top:3px">Not a confirmed plastic detection.</div>
+          </div>`
+        )
+        .addTo(map);
+    };
+
+    map.on('click', 'floating-candidates-fill', handleCandidateClick);
+    map.on('mouseenter', 'floating-candidates-fill', showCandidateTooltip);
+    map.on('mouseleave', 'floating-candidates-fill', hideTooltip);
+
     mapRef.current = map;
 
     return () => {
@@ -847,6 +949,38 @@ export const MarineMapCanvas: React.FC<MarineMapCanvasProps> = ({
       features: windFeatures,
     });
 
+    const candidateFeatures: GeoJsonFeature[] = candidatesVisible
+      ? candidates.map((c) => ({
+          type: 'Feature',
+          properties: {
+            candidate_id: c.candidate_id,
+            selected: c.candidate_id === selectedCandidateId,
+            mean_fdi_standard: c.mean_fdi_standard,
+            estimated_area_m2: c.estimated_area_m2,
+          },
+          geometry: c.geometry as GeoJsonGeometry,
+        }))
+      : [];
+
+    (map.getSource('floating-candidates-src') as maplibregl.GeoJSONSource)?.setData({
+      type: 'FeatureCollection',
+      features: candidateFeatures,
+    });
+
+    (map.getSource('coastal-aoi-src') as maplibregl.GeoJSONSource)?.setData({
+      type: 'FeatureCollection',
+      features: coastalAoiGeometry
+        ? [{ type: 'Feature', properties: {}, geometry: coastalAoiGeometry }]
+        : [],
+    });
+
+    (map.getSource('coastal-scene-footprint-src') as maplibregl.GeoJSONSource)?.setData({
+      type: 'FeatureCollection',
+      features: coastalSceneFootprint
+        ? [{ type: 'Feature', properties: {}, geometry: coastalSceneFootprint }]
+        : [],
+    });
+
     if (map.getLayer('graticule-layer')) {
       map.setLayoutProperty(
         'graticule-layer',
@@ -866,6 +1000,11 @@ export const MarineMapCanvas: React.FC<MarineMapCanvasProps> = ({
     selectedDetectionId,
     selectedHotspotId,
     isolatedDriftDetectionId,
+    candidates,
+    candidatesVisible,
+    selectedCandidateId,
+    coastalAoiGeometry,
+    coastalSceneFootprint,
   ]);
 
   // Sync georeferenced Sentinel-2 spectral index overlay (NDVI / NDWI / FDI)

@@ -1,0 +1,122 @@
+{
+  "version": "1.0.0",
+  "crs": "EPSG:4326",
+  "notes": "Editable Bay of Bengal and Indian coastal Areas of Interest (AOIs) for REEFGUARD Milestone 3.6. Offshore marine boxes are separated from estuarine/lagoon/inland water zones so inland or estuarine water is never conflated with offshore marine validation.",
+  "aois": [
+    {
+      "aoi_id": "visakhapatnam_coast",
+      "name": "Visakhapatnam Coastal Region",
+      "region": "Andhra Pradesh",
+      "basin": "Bay of Bengal",
+      "priority": "high",
+      "bbox": [83.15, 17.50, 83.60, 17.85],
+      "offshore_marine_bbox": [83.32, 17.52, 83.60, 17.80],
+      "estuarine_inland_zones": [
+        "Visakhapatnam Harbour inner channel & Meghadrigedda creek (estuarine/port)",
+        "Kambalakonda & coastal urban runoff catchments (inland)"
+      ],
+      "water_regime_notes": "Deep-shelf coastal waters immediately east of 83.32E; port channel and inner harbor are excluded from offshore marine validation.",
+      "intended_research_purpose": "Urban-coastal outflow, shipping-lane plastic/debris aggregation monitoring, and shelf current drift validation.",
+      "overlapping_aois": []
+    },
+    {
+      "aoi_id": "kakinada_coast",
+      "name": "Kakinada Coastal Region",
+      "region": "Andhra Pradesh",
+      "basin": "Bay of Bengal",
+      "priority": "high",
+      "bbox": [82.20, 16.75, 82.65, 17.15],
+      "offshore_marine_bbox": [82.36, 16.82, 82.65, 17.15],
+      "estuarine_inland_zones": [
+        "Kakinada Bay & Hope Island sheltered mudflats (estuarine/semi-enclosed)",
+        "Coringa Wildlife Sanctuary & Gautami Godavari northern mangroves (estuarine)"
+      ],
+      "water_regime_notes": "Separates semi-enclosed turbid Kakinada Bay and Coringa mangrove creeks from open Bay of Bengal shelf waters east of Hope Island.",
+      "intended_research_purpose": "River-mouth plume export, turbidity vs floating-material confounder evaluation, and nearshore-to-offshore transition.",
+      "overlapping_aois": [
+        {
+          "aoi_id": "krishna_godavari_delta",
+          "overlap_description": "Overlaps at southern Godavari northern-distributary margin (82.20-82.45E, 16.75-16.85N)."
+        }
+      ]
+    },
+    {
+      "aoi_id": "krishna_godavari_delta",
+      "name": "Krishna-Godavari Delta Coast",
+      "region": "Andhra Pradesh",
+      "basin": "Bay of Bengal",
+      "priority": "high",
+      "bbox": [80.75, 15.65, 82.45, 16.85],
+      "offshore_marine_bbox": [81.05, 15.65, 82.45, 16.55],
+      "estuarine_inland_zones": [
+        "Godavari & Krishna estuarine distributaries and mangrove swamps",
+        "Inland aquaculture ponds and deltaic irrigation canals"
+      ],
+      "water_regime_notes": "Extensive inland aquaculture ponds and turbid river plumes require strict separation from offshore marine waters.",
+      "intended_research_purpose": "Major riverine plastic/organic flux plumes, sediment turbidity confounder testing, and monsoon outflow tracking.",
+      "overlapping_aois": [
+        {
+          "aoi_id": "kakinada_coast",
+          "overlap_description": "Overlaps along northern Godavari delta coast (82.20-82.45E, 16.75-16.85N)."
+        }
+      ]
+    },
+    {
+      "aoi_id": "chilika_odisha_coast",
+      "name": "Chilika Lake & Adjoining Odisha Coast",
+      "region": "Odisha",
+      "basin": "Bay of Bengal",
+      "priority": "high",
+      "bbox": [85.05, 19.35, 85.75, 19.85],
+      "offshore_marine_bbox": [85.30, 19.35, 85.75, 19.72],
+      "estuarine_inland_zones": [
+        "Chilika brackish lagoon & Nalabana island wetlands (lagoon/estuarine)",
+        "Rambha & Satapada channels (estuarine)"
+      ],
+      "water_regime_notes": "Chilika Lagoon is brackish/estuarine with dense submerged/floating macrophytes; only waters seaward of the outer barrier spit (offshore_marine_bbox) represent offshore marine water.",
+      "intended_research_purpose": "Contrast brackish lagoon macrophyte/vegetation spectral signatures against open Bay of Bengal coastal waters.",
+      "overlapping_aois": []
+    },
+    {
+      "aoi_id": "chennai_coast",
+      "name": "Chennai Coastal Region",
+      "region": "Tamil Nadu",
+      "basin": "Bay of Bengal",
+      "priority": "high",
+      "bbox": [80.20, 12.85, 80.55, 13.30],
+      "offshore_marine_bbox": [80.32, 12.85, 80.55, 13.28],
+      "estuarine_inland_zones": [
+        "Ennore Creek, Cooum & Adyar river mouths (urban estuarine)",
+        "Chennai & Kamarajar Port basins (port/harbor)"
+      ],
+      "water_regime_notes": "Coromandel shelf waters east of 80.32E; urban estuaries and port basins are treated as nearshore/estuarine rather than open marine.",
+      "intended_research_purpose": "High-density urban coastal runoff, surf-zone foam vs floating debris confounder testing, and East India Coastal Current drift.",
+      "overlapping_aois": [
+        {
+          "aoi_id": "pulicat_coast",
+          "overlap_description": "Adjacent/slight overlap near Ennore-Pulicat northern corridor (80.20-80.55E, 13.25-13.30N)."
+        }
+      ]
+    },
+    {
+      "aoi_id": "pulicat_coast",
+      "name": "Pulicat Lake & Adjoining Coast",
+      "region": "Andhra Pradesh / Tamil Nadu",
+      "basin": "Bay of Bengal",
+      "priority": "medium",
+      "bbox": [80.05, 13.25, 80.55, 13.70],
+      "offshore_marine_bbox": [80.32, 13.25, 80.55, 13.70],
+      "estuarine_inland_zones": [
+        "Pulicat brackish lagoon & Sriharikota barrier island backwaters (estuarine/lagoon)"
+      ],
+      "water_regime_notes": "Pulicat Lagoon west of Sriharikota barrier island is shallow brackish/estuarine; offshore marine water lies east of 80.32E.",
+      "intended_research_purpose": "Lagoon-to-shelf exchange and barrier-island coastal accumulation monitoring.",
+      "overlapping_aois": [
+        {
+          "aoi_id": "chennai_coast",
+          "overlap_description": "Adjacent/slight overlap along southern Sriharikota-Ennore corridor (80.20-80.55E, 13.25-13.30N)."
+        }
+      ]
+    }
+  ]
+}

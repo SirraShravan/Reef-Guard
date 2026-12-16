@@ -251,13 +251,13 @@ def compute_quality_flags_window(
     """Assign categorical spectral quality flags (0..5) per pixel."""
     flags = np.full(is_water.shape, FLAG_INVALID_OR_NON_WATER, dtype=np.uint8)
 
-    # Cloud/shadow on water pixels take precedence over indicator interpretation
-    water_shadow = is_water & is_shadow
-    water_cloud = is_water & (~is_shadow) & is_cloud
-    clear_valid_water = is_water & (~is_shadow) & (~is_cloud) & inputs_valid
+    # Assign shadow and cloud flags before generic non-water classification so
+    # pixels excluded by strict water_mask (SCL == 6) due to cloud/shadow retain
+    # their specific quality flags instead of being collapsed into non-water.
+    flags[is_shadow] = FLAG_SHADOW_CONTAMINATED
+    flags[(~is_shadow) & is_cloud] = FLAG_CLOUD_CONTAMINATED
 
-    flags[water_shadow] = FLAG_SHADOW_CONTAMINATED
-    flags[water_cloud] = FLAG_CLOUD_CONTAMINATED
+    clear_valid_water = is_water & (~is_shadow) & (~is_cloud) & inputs_valid
 
     if np.any(clear_valid_water):
         is_ambig = clear_valid_water & (ambig >= thresholds.ambiguity_flag_threshold)

@@ -24,6 +24,15 @@ data/satellite/*
 !data/satellite/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+data/datasets/marida/*
+data/models/*/*.joblib
+*.zip
+*.shp
+*.dbf
+*.shx
+*.prj
+*.cpg
+*.joblib
 *.jp2
 *.tif
 *.tiff

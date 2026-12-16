@@ -1,0 +1,168 @@
+{
+  "sample_count": 40996,
+  "accuracy": 0.6711,
+  "balanced_accuracy": 0.7908,
+  "macro_precision": 0.5387,
+  "macro_recall": 0.7908,
+  "macro_f1": 0.5625,
+  "weighted_f1": 0.705,
+  "roc_auc_ovr": 0.9575,
+  "roc_auc_note": "Computed via multiclass OvR.",
+  "labels": [
+    "plastic_like_debris",
+    "seaweed_sargassum_vegetation",
+    "other_natural_floating",
+    "foam_surface_features",
+    "turbid_sediment_water",
+    "water_background"
+  ],
+  "confusion_matrix": [
+    [
+      214,
+      0,
+      2,
+      1,
+      0,
+      0
+    ],
+    [
+      18,
+      806,
+      40,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      7,
+      11,
+      0,
+      0,
+      0
+    ],
+    [
+      15,
+      0,
+      0,
+      245,
+      2,
+      1
+    ],
+    [
+      107,
+      0,
+      0,
+      4435,
+      13322,
+      6549
+    ],
+    [
+      110,
+      28,
+      0,
+      685,
+      1480,
+      12914
+    ]
+  ],
+  "per_class": {
+    "plastic_like_debris": {
+      "class_id": 0,
+      "precision": 0.4573,
+      "recall": 0.9862,
+      "f1": 0.6248,
+      "iou": 0.4544,
+      "support": 217
+    },
+    "seaweed_sargassum_vegetation": {
+      "class_id": 2,
+      "precision": 0.9584,
+      "recall": 0.9329,
+      "f1": 0.9455,
+      "iou": 0.8966,
+      "support": 864
+    },
+    "other_natural_floating": {
+      "class_id": 3,
+      "precision": 0.2075,
+      "recall": 0.5,
+      "f1": 0.2933,
+      "iou": 0.1719,
+      "support": 22
+    },
+    "foam_surface_features": {
+      "class_id": 4,
+      "precision": 0.0457,
+      "recall": 0.9316,
+      "f1": 0.087,
+      "iou": 0.0455,
+      "support": 263
+    },
+    "turbid_sediment_water": {
+      "class_id": 5,
+      "precision": 0.8999,
+      "recall": 0.5457,
+      "f1": 0.6794,
+      "iou": 0.5145,
+      "support": 24413
+    },
+    "water_background": {
+      "class_id": 6,
+      "precision": 0.6635,
+      "recall": 0.8487,
+      "f1": 0.7447,
+      "iou": 0.5933,
+      "support": 15217
+    }
+  },
+  "calibration": {
+    "is_calibrated": false,
+    "expected_calibration_error": 0.2128,
+    "bins": [
+      {
+        "bin": "0.2-0.4",
+        "count": 63,
+        "mean_confidence": 0.3756,
+        "empirical_accuracy": 0.3175
+      },
+      {
+        "bin": "0.4-0.6",
+        "count": 4812,
+        "mean_confidence": 0.5186,
+        "empirical_accuracy": 0.5372
+      },
+      {
+        "bin": "0.6-0.8",
+        "count": 4938,
+        "mean_confidence": 0.7041,
+        "empirical_accuracy": 0.4881
+      },
+      {
+        "bin": "0.8-1.0",
+        "count": 31183,
+        "mean_confidence": 0.964,
+        "empirical_accuracy": 0.7215
+      }
+    ],
+    "note": "Raw tree probabilities are uncalibrated; do not present as calibrated confidence without Platt/isotonic calibration."
+  },
+  "abstention_preview_055": {
+    "abstained_count": 3480,
+    "abstention_rate": 0.0849,
+    "abstention_threshold": 0.55
+  },
+  "baselines": {
+    "majority_class": {
+      "majority_class_id": 5,
+      "accuracy": 0.5955,
+      "balanced_accuracy": 0.1667,
+      "macro_f1": 0.1244
+    },
+    "spectral_threshold": {
+      "accuracy": 0.3233,
+      "balanced_accuracy": 0.4537,
+      "macro_f1": 0.3032
+    }
+  }
+}

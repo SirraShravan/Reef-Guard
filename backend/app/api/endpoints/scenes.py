@@ -1,15 +1,18 @@
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Query, status
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
-from app.core.database import get_db
+from app.core.database import SessionLocal, get_db
 from app.schemas.scene import (
     AssetDownloadResponse,
+    CandidateExtractionRequest,
     RasterInspectionResponse,
     SceneAlignmentResponse,
     SceneAssetsResponse,
+    SceneCandidatesResponse,
     SceneCloudMaskResponse,
     SceneConfoundersResponse,
     SceneDiscoverRequest,
@@ -20,6 +23,13 @@ from app.schemas.scene import (
     SceneWaterMaskResponse,
 )
 from app.services.cloud_masking import cloud_masking_service
+from app.services.coastal_inference import (
+    get_prediction_preview_path,
+    get_scene_prediction,
+    list_scene_predictions,
+    run_coastal_inference,
+)
+from app.services.floating_candidate_extraction import floating_candidate_service
 from app.services.raster_alignment import raster_alignment_service
 from app.services.raster_downloader import raster_download_service
 from app.services.raster_inspection import raster_inspection_service
@@ -326,3 +336,158 @@ def get_scene_confounder_preview(
         db, scene_id=scene_id, layer_name=layer_name
     )
     return FileResponse(preview_path, media_type='image/png')
+
+
+@router.post(
+    '/{scene_id}/process-candidates',
+    response_model=SceneCandidatesResponse,
+    summary='Extract Potential Floating Material Candidates using heuristic spectral-spatial rules',
+)
+def process_scene_candidates(
+    scene_id: str,
+    payload: CandidateExtractionRequest | None = Body(default=None),
+    db: Session = Depends(get_db),
+) -> SceneCandidatesResponse:
+    return floating_candidate_service.process_candidates(db, scene_id, payload)
+
+
+@router.get(
+    '/{scene_id}/candidates',
+    response_model=SceneCandidatesResponse,
+    summary='List Potential Floating Material Candidates and extraction metadata',
+)
+def get_scene_candidates(
+    scene_id: str,
+    min_area_m2: float | None = Query(default=None, ge=0.0),
+    min_mean_fdi: float | None = Query(default=None),
+    max_ambiguity: float | None = Query(default=None, ge=0.0, le=1.0),
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_db),
+) -> SceneCandidatesResponse:
+    return floating_candidate_service.get_candidates(
+        db,
+        scene_id,
+        min_area_m2=min_area_m2,
+        min_mean_fdi=min_mean_fdi,
+        max_ambiguity=max_ambiguity,
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.get(
+    '/{scene_id}/candidates.geojson',
+    summary='Download Potential Floating Material Candidates as EPSG:4326 GeoJSON FeatureCollection',
+)
+def get_scene_candidates_geojson(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    geojson_path = floating_candidate_service.get_candidates_geojson_path(db, scene_id)
+    return FileResponse(geojson_path, media_type='application/geo+json')
+
+
+@router.get(
+    '/{scene_id}/candidates/preview.png',
+    summary='Serve transparent PNG preview of extracted Potential Floating Material Candidates',
+)
+def get_scene_candidates_preview(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    preview_path = floating_candidate_service.get_candidates_preview_path(db, scene_id)
+    return FileResponse(preview_path, media_type='image/png')
+
+
+class CoastalPredictRequest(BaseModel):
+    model_id: str
+    abstention_threshold: float = Field(default=0.55, ge=0.0, le=1.0)
+    max_entropy: float = Field(default=0.85, ge=0.0, le=1.0)
+    min_margin: float = Field(default=0.10, ge=0.0, le=1.0)
+    allow_cross_processor: bool = True
+    use_calibrated: bool = False
+
+
+def _run_inference_bg(scene_id: str, payload: CoastalPredictRequest) -> None:
+    db = SessionLocal()
+    try:
+        run_coastal_inference(
+            db,
+            scene_id=scene_id,
+            model_id=payload.model_id,
+            abstention_threshold=payload.abstention_threshold,
+            max_entropy=payload.max_entropy,
+            min_margin=payload.min_margin,
+            allow_cross_processor=payload.allow_cross_processor,
+            use_calibrated=payload.use_calibrated,
+        )
+    finally:
+        db.close()
+
+
+@router.post(
+    '/{scene_id}/predict',
+    status_code=status.HTTP_202_ACCEPTED,
+    summary='Queue domain-aware, uncertainty-aware baseline ML inference on a coastal Sentinel-2 scene',
+)
+def predict_scene(
+    scene_id: str,
+    payload: CoastalPredictRequest,
+    background_tasks: BackgroundTasks,
+) -> dict[str, object]:
+    background_tasks.add_task(_run_inference_bg, scene_id, payload)
+    return {
+        'status': 'queued',
+        'scene_id': scene_id,
+        'model_id': payload.model_id,
+        'is_experimental_model_output': True,
+    }
+
+
+@router.get(
+    '/{scene_id}/predictions',
+    summary='List experimental model prediction runs for a Sentinel-2 scene',
+)
+def get_scene_predictions_list(
+    scene_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    return list_scene_predictions(db, scene_id=scene_id)
+
+
+@router.get(
+    '/{scene_id}/predictions/{prediction_id}',
+    summary='Get prediction run metadata and summary',
+)
+def get_scene_prediction_detail(
+    scene_id: str,
+    prediction_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    return get_scene_prediction(db, scene_id=scene_id, prediction_id=prediction_id)
+
+
+@router.get(
+    '/{scene_id}/predictions/{prediction_id}/summary',
+    summary='Get prediction summary statistics and abstention breakdown',
+)
+def get_scene_prediction_summary(
+    scene_id: str,
+    prediction_id: str,
+    db: Session = Depends(get_db),
+) -> dict[str, object]:
+    return get_scene_prediction(db, scene_id=scene_id, prediction_id=prediction_id)
+
+
+@router.get(
+    '/{scene_id}/predictions/{prediction_id}/preview.png',
+    summary='Serve transparent PNG preview of experimental model predictions',
+)
+def get_scene_prediction_preview(
+    scene_id: str,
+    prediction_id: str,
+    db: Session = Depends(get_db),
+) -> FileResponse:
+    p = get_prediction_preview_path(db, scene_id=scene_id, prediction_id=prediction_id)
+    return FileResponse(p, media_type='image/png')

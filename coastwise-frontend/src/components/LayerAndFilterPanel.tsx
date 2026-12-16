@@ -33,6 +33,10 @@ import type {
   SceneWaterMaskResponse,
 } from '../types/coastwise';
 import { sceneService } from '../services/sceneService';
+import type { CoastalAOIItem, CoastalSceneItem } from '../types/coastal';
+import type { FloatingCandidateSummary, SceneCandidatesResponse } from '../types/scene';
+import { CoastalDiscoverySection } from './CoastalDiscoverySection';
+import { BenchmarkModelSection } from './BenchmarkModelSection';
 import { CLASS_META, PRIORITY_META, formatCoords } from '../utils/classificationMeta';
 
 interface LayerAndFilterPanelProps {
@@ -60,6 +64,13 @@ interface LayerAndFilterPanelProps {
   onRetryScenes?: () => void;
   activeSpectralOverlay?: ActiveSpectralOverlay | null;
   onSelectSpectralOverlay?: (overlay: ActiveSpectralOverlay | null) => void;
+  candidatesVisible?: boolean;
+  onToggleCandidatesVisible?: () => void;
+  selectedCandidateId?: string | null;
+  onSelectCandidate?: (candidate: FloatingCandidateSummary) => void;
+  onCandidatesUpdated?: (candidates: FloatingCandidateSummary[]) => void;
+  onSelectCoastalAoi?: (aoi: CoastalAOIItem | null) => void;
+  onSelectCoastalScene?: (scene: CoastalSceneItem | null) => void;
 }
 
 export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
@@ -87,6 +98,13 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
   onRetryScenes,
   activeSpectralOverlay = null,
   onSelectSpectralOverlay,
+  candidatesVisible = true,
+  onToggleCandidatesVisible,
+  selectedCandidateId = null,
+  onSelectCandidate,
+  onCandidatesUpdated,
+  onSelectCoastalAoi,
+  onSelectCoastalScene,
 }) => {
   const [internalCollapsed, setInternalCollapsed] = useState(false);
   const collapsed = controlledCollapsed ?? internalCollapsed;
@@ -128,6 +146,9 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
   const [confoundersMap, setConfoundersMap] = useState<Record<string, SceneConfoundersResponse>>({});
   const [confoundersProcessing, setConfoundersProcessing] = useState<Record<string, boolean>>({});
   const [confoundersError, setConfoundersError] = useState<Record<string, string | null>>({});
+  const [candidatesMap, setCandidatesMap] = useState<Record<string, SceneCandidatesResponse>>({});
+  const [candidatesProcessing, setCandidatesProcessing] = useState<Record<string, boolean>>({});
+  const [candidatesError, setCandidatesError] = useState<Record<string, string | null>>({});
 
   const DOWNLOADABLE_BANDS = new Set(['B02', 'B03', 'B04', 'B06', 'B08', 'B11', 'SCL']);
 
@@ -270,6 +291,25 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
     }
   };
 
+  const handleProcessCandidates = async (sceneIdentifier: string) => {
+    if (candidatesProcessing[sceneIdentifier]) return;
+    setCandidatesProcessing((prev) => ({ ...prev, [sceneIdentifier]: true }));
+    setCandidatesError((prev) => ({ ...prev, [sceneIdentifier]: null }));
+    try {
+      const res = await sceneService.processCandidates(sceneIdentifier, {});
+      setCandidatesMap((prev) => ({ ...prev, [sceneIdentifier]: res }));
+      onCandidatesUpdated?.(res.candidates);
+    } catch (err: unknown) {
+      setCandidatesError((prev) => ({
+        ...prev,
+        [sceneIdentifier]:
+          err instanceof Error ? err.message : 'Floating material candidate extraction failed.',
+      }));
+    } finally {
+      setCandidatesProcessing((prev) => ({ ...prev, [sceneIdentifier]: false }));
+    }
+  };
+
   const handleProcessCloudMask = async (sceneIdentifier: string) => {
     setCloudMaskProcessing((prev) => ({ ...prev, [sceneIdentifier]: true }));
     setCloudMaskError((prev) => ({ ...prev, [sceneIdentifier]: null }));
@@ -328,6 +368,15 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
         setConfoundersMap((prev) => ({ ...prev, [sceneIdentifier]: confRes }));
       } catch {
         // Optional confounder analysis status fetch; ignore if unavailable.
+      }
+      try {
+        const candRes = await sceneService.getCandidates(sceneIdentifier);
+        setCandidatesMap((prev) => ({ ...prev, [sceneIdentifier]: candRes }));
+        if (Array.isArray(candRes.candidates) && candRes.candidates.length > 0) {
+          onCandidatesUpdated?.(candRes.candidates);
+        }
+      } catch {
+        // Optional floating material candidate status fetch; ignore if unavailable.
       }
     } catch (err: unknown) {
       setSceneAssetsError((prev) => ({
@@ -823,6 +872,15 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
 
           {queueTab === 'scenes' && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 7 }}>
+              <CoastalDiscoverySection
+                onSelectCoastalAoi={onSelectCoastalAoi}
+                onSelectCoastalScene={onSelectCoastalScene}
+                onSceneAcquired={onRetryScenes}
+              />
+              <BenchmarkModelSection
+                activeSpectralOverlay={activeSpectralOverlay}
+                onSelectSpectralOverlay={onSelectSpectralOverlay}
+              />
               {onDiscoverScenes && (
                 <button
                   onClick={onDiscoverScenes}
@@ -2382,6 +2440,313 @@ export const LayerAndFilterPanel: React.FC<LayerAndFilterPanelProps> = ({
 
                                         <div style={{ fontSize: 8.3, color: 'var(--text-muted)', lineHeight: 1.3 }}>
                                           {confData.disclaimer}
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })()}
+
+                              {(() => {
+                                const candData = candidatesMap[sc.scene_identifier];
+                                const isCandProc = Boolean(candidatesProcessing[sc.scene_identifier]);
+                                const candErr = candidatesError[sc.scene_identifier];
+                                const candList = Array.isArray(candData?.candidates)
+                                  ? candData.candidates
+                                  : [];
+                                const selectedCand = candList.find(
+                                  (c) => c.candidate_id === selectedCandidateId
+                                );
+                                return (
+                                  <div
+                                    style={{
+                                      marginTop: 6,
+                                      paddingTop: 6,
+                                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                                      display: 'flex',
+                                      flexDirection: 'column',
+                                      gap: 5,
+                                    }}
+                                  >
+                                    <div
+                                      style={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        justifyContent: 'space-between',
+                                        gap: 6,
+                                      }}
+                                    >
+                                      <span
+                                        className="mono"
+                                        style={{
+                                          fontSize: 9,
+                                          fontWeight: 700,
+                                          color: '#fbbf24',
+                                          letterSpacing: '0.05em',
+                                        }}
+                                      >
+                                        FLOATING MATERIAL CANDIDATES
+                                      </span>
+                                      <button
+                                        type="button"
+                                        disabled={isCandProc}
+                                        onClick={() =>
+                                          void handleProcessCandidates(sc.scene_identifier)
+                                        }
+                                        className="mono"
+                                        style={{
+                                          padding: '2px 7px',
+                                          borderRadius: 4,
+                                          border: '1px solid rgba(251, 191, 36, 0.45)',
+                                          background: 'rgba(251, 191, 36, 0.14)',
+                                          color: '#fde68a',
+                                          fontSize: 8.8,
+                                          fontWeight: 600,
+                                          cursor: isCandProc ? 'not-allowed' : 'pointer',
+                                        }}
+                                      >
+                                        {isCandProc
+                                          ? 'Analyzing...'
+                                          : candData?.status === 'completed'
+                                            ? 'Re-analyze Candidates'
+                                            : 'Analyze Candidates'}
+                                      </button>
+                                    </div>
+
+                                    {isCandProc && (
+                                      <div
+                                        className="mono"
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: 5,
+                                          fontSize: 8.8,
+                                          color: '#fde68a',
+                                        }}
+                                      >
+                                        <Loader2 size={10} className="spin" />
+                                        Extracting connected floating-material candidates...
+                                      </div>
+                                    )}
+
+                                    {candErr && (
+                                      <div
+                                        className="mono"
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          justifyContent: 'space-between',
+                                          gap: 6,
+                                          padding: '4px 6px',
+                                          borderRadius: 4,
+                                          border: '1px solid rgba(239, 68, 68, 0.35)',
+                                          background: 'rgba(239, 68, 68, 0.08)',
+                                          fontSize: 8.6,
+                                          color: '#fca5a5',
+                                        }}
+                                      >
+                                        <span>{candErr}</span>
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            void handleProcessCandidates(sc.scene_identifier)
+                                          }
+                                          className="mono"
+                                          style={{
+                                            padding: '1px 5px',
+                                            borderRadius: 3,
+                                            border: '1px solid rgba(252, 165, 165, 0.4)',
+                                            background: 'transparent',
+                                            color: '#fecaca',
+                                            fontSize: 8.3,
+                                            cursor: 'pointer',
+                                          }}
+                                        >
+                                          Retry
+                                        </button>
+                                      </div>
+                                    )}
+
+                                    {candData && candData.status === 'completed' && (
+                                      <div
+                                        style={{
+                                          display: 'flex',
+                                          flexDirection: 'column',
+                                          gap: 5,
+                                        }}
+                                      >
+                                        <div
+                                          style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'space-between',
+                                            gap: 6,
+                                            flexWrap: 'wrap',
+                                          }}
+                                        >
+                                          <span
+                                            className="mono"
+                                            style={{ fontSize: 8.8, color: '#fde68a', fontWeight: 600 }}
+                                          >
+                                            {candData.candidate_count} candidates ·{' '}
+                                            {candData.total_candidate_area_m2.toFixed(0)} m² (
+                                            {candData.total_candidate_area_ha.toFixed(3)} ha)
+                                          </span>
+                                          {onToggleCandidatesVisible && (
+                                            <button
+                                              type="button"
+                                              onClick={onToggleCandidatesVisible}
+                                              className="mono"
+                                              style={{
+                                                display: 'inline-flex',
+                                                alignItems: 'center',
+                                                gap: 4,
+                                                padding: '2px 6px',
+                                                borderRadius: 4,
+                                                border: candidatesVisible
+                                                  ? '1px solid rgba(251, 191, 36, 0.7)'
+                                                  : '1px solid rgba(148, 163, 184, 0.3)',
+                                                background: candidatesVisible
+                                                  ? 'rgba(251, 191, 36, 0.2)'
+                                                  : 'rgba(15, 23, 42, 0.65)',
+                                                color: candidatesVisible
+                                                  ? '#fef08a'
+                                                  : 'var(--text-secondary)',
+                                                fontSize: 8.5,
+                                                cursor: 'pointer',
+                                              }}
+                                            >
+                                              {candidatesVisible ? <Eye size={10} /> : <EyeOff size={10} />}
+                                              {candidatesVisible ? 'Hide Candidates' : 'Show Candidates'}
+                                            </button>
+                                          )}
+                                        </div>
+
+                                        {candData.candidate_count === 0 ? (
+                                          <div
+                                            className="mono"
+                                            style={{
+                                              padding: '5px 7px',
+                                              borderRadius: 4,
+                                              border: '1px solid rgba(148, 163, 184, 0.2)',
+                                              background: 'rgba(15, 23, 42, 0.5)',
+                                              fontSize: 8.6,
+                                              color: 'var(--text-secondary)',
+                                            }}
+                                          >
+                                            No potential floating material candidates met the experimental thresholds.
+                                          </div>
+                                        ) : (
+                                          <div
+                                            style={{
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                              gap: 3,
+                                              maxHeight: 150,
+                                              overflowY: 'auto',
+                                            }}
+                                          >
+                                            {candList.map((cand) => {
+                                              const isSel = cand.candidate_id === selectedCandidateId;
+                                              return (
+                                                <button
+                                                  key={cand.candidate_id}
+                                                  type="button"
+                                                  onClick={() => onSelectCandidate?.(cand)}
+                                                  className="mono"
+                                                  style={{
+                                                    textAlign: 'left',
+                                                    padding: '4px 6px',
+                                                    borderRadius: 4,
+                                                    border: isSel
+                                                      ? '1px solid rgba(253, 224, 71, 0.85)'
+                                                      : '1px solid rgba(255, 255, 255, 0.08)',
+                                                    background: isSel
+                                                      ? 'rgba(251, 191, 36, 0.18)'
+                                                      : 'rgba(15, 23, 42, 0.55)',
+                                                    color: isSel ? '#fef9c3' : 'var(--text-primary)',
+                                                    fontSize: 8.5,
+                                                    cursor: 'pointer',
+                                                    display: 'flex',
+                                                    justifyContent: 'space-between',
+                                                    gap: 6,
+                                                  }}
+                                                >
+                                                  <span>
+                                                    {cand.candidate_id} ({cand.pixel_count} px ·{' '}
+                                                    {cand.estimated_area_m2.toFixed(0)} m²)
+                                                  </span>
+                                                  <span style={{ color: '#fbbf24' }}>
+                                                    FDI {cand.mean_fdi_standard.toFixed(3)} · Amb{' '}
+                                                    {cand.mean_spectral_ambiguity.toFixed(2)}
+                                                  </span>
+                                                </button>
+                                              );
+                                            })}
+                                          </div>
+                                        )}
+
+                                        {selectedCand && (
+                                          <div
+                                            className="mono"
+                                            style={{
+                                              padding: '5px 7px',
+                                              borderRadius: 4,
+                                              border: '1px solid rgba(251, 191, 36, 0.35)',
+                                              background: 'rgba(251, 191, 36, 0.08)',
+                                              fontSize: 8.4,
+                                              color: '#fef3c7',
+                                              display: 'flex',
+                                              flexDirection: 'column',
+                                              gap: 2,
+                                            }}
+                                          >
+                                            <div style={{ fontWeight: 700 }}>
+                                              Selected: {selectedCand.candidate_id}
+                                            </div>
+                                            <div>
+                                              Area: {selectedCand.estimated_area_m2.toFixed(1)} m² (
+                                              {selectedCand.estimated_area_ha.toFixed(4)} ha) ·{' '}
+                                              {selectedCand.pixel_count} px
+                                            </div>
+                                            <div>
+                                              FDI mean {selectedCand.mean_fdi_standard.toFixed(4)} · max{' '}
+                                              {selectedCand.max_fdi_standard.toFixed(4)}
+                                            </div>
+                                            <div>
+                                              NDMI {selectedCand.mean_ndmi?.toFixed(3) ?? 'n/a'} · NDVI{' '}
+                                              {selectedCand.mean_ndvi?.toFixed(3) ?? 'n/a'}
+                                            </div>
+                                            <div>
+                                              Veg {selectedCand.mean_vegetation_like.toFixed(2)} · Bright{' '}
+                                              {selectedCand.mean_bright_surface.toFixed(2)} · Turb{' '}
+                                              {selectedCand.mean_turbidity_like.toFixed(2)} · Amb{' '}
+                                              {selectedCand.mean_spectral_ambiguity.toFixed(2)}
+                                            </div>
+                                            <div style={{ color: '#fde68a' }}>
+                                              {selectedCand.quality_note}
+                                            </div>
+                                          </div>
+                                        )}
+
+                                        <div
+                                          className="mono"
+                                          style={{ fontSize: 8.2, color: 'var(--text-secondary)' }}
+                                        >
+                                          Thresholds: FDI ≥ {candData.thresholds.fdi_min ?? 0.01} · Amb ≤{' '}
+                                          {candData.thresholds.spectral_ambiguity_max ?? 0.75} · Veg ≤{' '}
+                                          {candData.thresholds.vegetation_like_max ?? 0.65} · MinPx{' '}
+                                          {candData.thresholds.min_pixel_count ?? 2}
+                                        </div>
+
+                                        <div
+                                          style={{
+                                            fontSize: 8.3,
+                                            color: 'var(--text-muted)',
+                                            lineHeight: 1.3,
+                                          }}
+                                        >
+                                          {candData.disclaimer}
                                         </div>
                                       </div>
                                     )}

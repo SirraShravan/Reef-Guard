@@ -443,3 +443,80 @@ class SceneConfoundersResponse(BaseModel):
     processed_at_utc: datetime | None = None
     error_message: str | None = None
     artifacts: list[ConfounderArtifact] = Field(default_factory=list)
+
+
+class CandidateExtractionRequest(BaseModel):
+    fdi_min: float = Field(default=0.005, ge=-1.0, le=2.0)
+    spectral_ambiguity_max: float = Field(default=0.35, ge=0.0, le=1.0)
+    vegetation_like_max: float = Field(default=0.65, ge=0.0, le=1.0)
+    bright_surface_min: float = Field(default=0.03, ge=0.0, le=1.0)
+    connectivity: Literal[4, 8] = 8
+    min_pixel_count: int = Field(default=4, ge=1, le=100000)
+
+
+class CandidateExclusionCounts(BaseModel):
+    total_pixels: int
+    total_water_pixels: int
+    eligible_pixels: int
+    excluded_non_water: int
+    excluded_cloud: int
+    excluded_shadow: int
+    excluded_invalid_nodata: int
+    excluded_ambiguous: int
+    excluded_insufficient_evidence: int
+    excluded_threshold_mismatch: int
+    total_candidate_pixels: int
+    retained_candidate_pixels: int
+
+
+class FloatingCandidateSummary(BaseModel):
+    candidate_id: str
+    scene_id: UUID
+    scene_identifier: str
+    geometry: dict[str, Any]
+    centroid: list[float]
+    representative_point: list[float]
+    bbox: list[float]
+    pixel_count: int
+    pixel_area_m2: float
+    estimated_area_m2: float
+    estimated_area_ha: float
+    mean_fdi_standard: float
+    max_fdi_standard: float
+    min_fdi_standard: float
+    mean_ndmi: float
+    mean_ndvi: float
+    mean_vegetation_like: float
+    mean_bright_surface: float
+    max_bright_surface: float
+    mean_turbidity_like: float
+    mean_spectral_ambiguity: float
+    quality_flag: int = 0
+    quality_note: str
+
+
+class SceneCandidatesResponse(BaseModel):
+    scene_id: UUID
+    scene_identifier: str
+    processing_version: str = 'candidates-v1.0-heuristic'
+    status: Literal['not_processed', 'processing', 'completed', 'failed']
+    is_heuristic_candidate_only: bool = True
+    disclaimer: str = (
+        'Potential Floating Material Candidate: This region exhibits spectral characteristics '
+        'selected by experimental heuristic thresholds. It is not a confirmed marine plastic detection. '
+        'Similar spectral responses may occur from natural floating vegetation, seaweed, foam, '
+        'turbidity, sediment and other surface conditions. Field verification and validated AI '
+        'classification are required.'
+    )
+    thresholds: CandidateExtractionRequest = Field(default_factory=CandidateExtractionRequest)
+    exclusion_counts: CandidateExclusionCounts | None = None
+    candidate_count: int = 0
+    total_matching_candidates: int = 0
+    total_candidate_area_m2: float = 0.0
+    total_candidate_area_ha: float = 0.0
+    preview_url: str | None = None
+    geojson_url: str | None = None
+    processing_duration_ms: float | None = None
+    processed_at_utc: datetime | None = None
+    error_message: str | None = None
+    candidates: list[FloatingCandidateSummary] = Field(default_factory=list)

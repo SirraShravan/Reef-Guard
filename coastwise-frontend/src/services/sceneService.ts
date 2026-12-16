@@ -389,4 +389,82 @@ export const sceneService = {
       { signal }
     );
   },
+
+  async processCandidates(
+    sceneId: string,
+    payload: import('../types/scene').CandidateExtractionRequest = {},
+    signal?: AbortSignal
+  ): Promise<import('../types/scene').SceneCandidatesResponse> {
+    if (USE_MOCK_DATA) {
+      throw new Error('Floating material candidate extraction requires live backend API mode.');
+    }
+    return apiRequest<import('../types/scene').SceneCandidatesResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/process-candidates`,
+      {
+        method: 'POST',
+        body: payload,
+        signal,
+      }
+    );
+  },
+
+  async getCandidates(
+    sceneId: string,
+    params: {
+      min_area_m2?: number;
+      min_mean_fdi?: number;
+      max_ambiguity?: number;
+      limit?: number;
+      offset?: number;
+    } = {},
+    signal?: AbortSignal
+  ): Promise<import('../types/scene').SceneCandidatesResponse> {
+    if (USE_MOCK_DATA) {
+      return {
+        scene_id: sceneId,
+        scene_identifier: sceneId,
+        processing_version: '3.5.5',
+        status: 'not_processed',
+        is_heuristic_candidate_only: true,
+        disclaimer:
+          'Potential Floating Material Candidate: This region exhibits spectral characteristics selected by experimental heuristic thresholds. It is not a confirmed marine plastic detection. Similar spectral responses may occur from natural floating vegetation, seaweed, foam, turbidity, sediment and other surface conditions. Field verification and validated AI classification are required.',
+        thresholds: {},
+        exclusion_counts: null,
+        candidate_count: 0,
+        total_matching_candidates: 0,
+        total_candidate_area_m2: 0,
+        total_candidate_area_ha: 0,
+        preview_url: null,
+        geojson_url: null,
+        processing_duration_ms: null,
+        processed_at_utc: null,
+        error_message: null,
+        candidates: [],
+      };
+    }
+    const qs = new URLSearchParams();
+    if (params.min_area_m2 !== undefined) qs.set('min_area_m2', String(params.min_area_m2));
+    if (params.min_mean_fdi !== undefined) qs.set('min_mean_fdi', String(params.min_mean_fdi));
+    if (params.max_ambiguity !== undefined) qs.set('max_ambiguity', String(params.max_ambiguity));
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    if (params.offset !== undefined) qs.set('offset', String(params.offset));
+    const query = qs.toString();
+    return apiRequest<import('../types/scene').SceneCandidatesResponse>(
+      `/scenes/${encodeURIComponent(sceneId)}/candidates${query ? `?${query}` : ''}`,
+      { signal }
+    );
+  },
+
+  async getCandidatesGeoJson(
+    sceneId: string,
+    signal?: AbortSignal
+  ): Promise<import('../types/scene').CandidateGeoJsonFeatureCollection> {
+    if (USE_MOCK_DATA) {
+      throw new Error('Floating material candidate GeoJSON requires live backend API mode.');
+    }
+    return apiRequest<import('../types/scene').CandidateGeoJsonFeatureCollection>(
+      `/scenes/${encodeURIComponent(sceneId)}/candidates.geojson`,
+      { signal }
+    );
+  },
 };

@@ -163,7 +163,8 @@ export type SpectralOverlayLayerName =
   | StandardFeatureId
   | WaterMaskLayerName
   | ConfounderLayerName
-  | CloudMaskLayerName;
+  | CloudMaskLayerName
+  | `PRED_${string}`;
 
 export interface ReflectanceScalingInfo {
   quantification_value: number;
@@ -432,4 +433,90 @@ export interface SceneConfoundersResponse {
   processed_at_utc: string | null;
   error_message: string | null;
   artifacts: ConfounderArtifact[];
+}
+
+export interface CandidateExtractionRequest {
+  fdi_min?: number;
+  spectral_ambiguity_max?: number;
+  vegetation_like_max?: number;
+  bright_surface_min?: number;
+  connectivity?: 4 | 8;
+  min_pixel_count?: number;
+}
+
+export interface CandidateExclusionCounts {
+  total_pixels: number;
+  non_water_pixels: number;
+  nodata_or_invalid_pixels: number;
+  cloud_or_shadow_pixels: number;
+  below_fdi_threshold_pixels: number;
+  excluded_by_vegetation_like_pixels: number;
+  excluded_by_bright_surface_pixels: number;
+  excluded_by_ambiguity_pixels: number;
+  candidate_pixels_before_min_size: number;
+  candidate_pixels_final: number;
+}
+
+export interface CandidateGeoJsonPolygon {
+  type: 'Polygon' | 'MultiPolygon';
+  coordinates: number[][][] | number[][][][];
+}
+
+export interface FloatingCandidateSummary {
+  candidate_id: string;
+  scene_id: string;
+  scene_identifier: string;
+  geometry: CandidateGeoJsonPolygon;
+  centroid: [number, number];
+  representative_point: [number, number];
+  bbox: [number, number, number, number];
+  pixel_count: number;
+  pixel_area_m2: number;
+  estimated_area_m2: number;
+  estimated_area_ha: number;
+  mean_fdi_standard: number;
+  max_fdi_standard: number;
+  min_fdi_standard: number;
+  mean_ndmi: number | null;
+  mean_ndvi: number | null;
+  mean_vegetation_like: number;
+  mean_bright_surface: number;
+  max_bright_surface: number;
+  mean_turbidity_like: number;
+  mean_spectral_ambiguity: number;
+  quality_flag: number;
+  quality_note: string;
+}
+
+export interface SceneCandidatesResponse {
+  scene_id: string;
+  scene_identifier: string;
+  processing_version: string;
+  status: string;
+  is_heuristic_candidate_only: boolean;
+  disclaimer: string;
+  thresholds: Record<string, number>;
+  exclusion_counts: CandidateExclusionCounts | null;
+  candidate_count: number;
+  total_matching_candidates: number;
+  total_candidate_area_m2: number;
+  total_candidate_area_ha: number;
+  preview_url: string | null;
+  geojson_url: string | null;
+  processing_duration_ms: number | null;
+  processed_at_utc: string | null;
+  error_message: string | null;
+  candidates: FloatingCandidateSummary[];
+}
+
+export interface CandidateGeoJsonFeatureCollection {
+  type: 'FeatureCollection';
+  is_heuristic_candidate_only: boolean;
+  disclaimer: string;
+  features: Array<{
+    type: 'Feature';
+    id: string;
+    geometry: CandidateGeoJsonPolygon;
+    properties: Omit<FloatingCandidateSummary, 'geometry'>;
+  }>;
 }

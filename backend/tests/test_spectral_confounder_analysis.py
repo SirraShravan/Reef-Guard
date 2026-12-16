@@ -97,7 +97,9 @@ def test_confounder_indicators_quality_flags_and_windowed_processing(
         dtype=np.uint8,
     )
     # SCL 4x4 at 10m for crisp per-pixel cloud/shadow testing:
-    # (1,0)=8 (cloud), (1,1)=3 (shadow), all others=6 (water) or 4 (land)
+    # (1,0)=8 (cloud, even when water_mask==0), (1,1)=3 (shadow, even when water_mask==0)
+    wm[1, 0] = 0
+    wm[1, 1] = 0
     scl = np.full((4, 4), 6, dtype=np.uint8)
     scl[1, 0] = 8
     scl[1, 1] = 3

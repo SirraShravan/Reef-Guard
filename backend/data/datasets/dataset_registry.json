@@ -1,0 +1,144 @@
+{
+  "version": "1.0.0",
+  "generated_at_utc": "2026-12-16T00:00:00Z",
+  "notes": "REEFGUARD Milestone 3.6 Public Dataset Registry. Counts and licenses marked requires_verification must be verified against downloaded archive manifests before model training.",
+  "datasets": [
+    {
+      "dataset_id": "marida",
+      "name": "MARIDA (Marine Debris Archive)",
+      "official_source": "https://zenodo.org/records/5151941",
+      "version": "1.0",
+      "license": "CC-BY-4.0",
+      "license_verified": true,
+      "sensor": "Sentinel-2 MSI",
+      "atmospheric_correction": "ACOLITE",
+      "spatial_resolution_m": 10,
+      "bands": ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A", "B11", "B12"],
+      "classes": [
+        "Marine Debris",
+        "Dense Sargassum",
+        "Sparse Sargassum",
+        "Natural Organic Material",
+        "Ship",
+        "Clouds",
+        "Marine Water",
+        "Sediment-Laden Water",
+        "Foam",
+        "Turbid Water",
+        "Shallow Water",
+        "Waves",
+        "Cloud Shadows",
+        "Wakes",
+        "Mixed Water"
+      ],
+      "annotation_format": ["GeoTIFF_mask", "Shapefile", "GeoJSON"],
+      "geographic_coverage": "Global coastal hotspots (63 Sentinel-2 scenes, 1381 patches 256x256)",
+      "temporal_coverage": "2015-2021",
+      "download_status": "verified_local",
+      "local_path": "data/datasets/marida",
+      "sha256": "e19227596018348169b11a78d033890adb97d4b4f4c069f061cfcfab21d48d08",
+      "acquired_at_utc": "2026-12-16T09:31:31Z",
+      "sentinel2_compatibility": "compatible_with_acolite_caveat",
+      "known_limitations": [
+        "Processed with ACOLITE rather than Sen2Cor (CDSE L2A), introducing potential reflectance offset.",
+        "Marine Debris class includes mixed anthropogenic floating debris, not strictly single-polymer plastic."
+      ]
+    },
+    {
+      "dataset_id": "mados",
+      "name": "MADOS (Marine Debris Observation Dataset)",
+      "official_source": "https://zenodo.org/records/10664073",
+      "doi": "10.5281/zenodo.10664073",
+      "version": "2024-02-16 (Zenodo 10664073)",
+      "license": "CC-BY-4.0",
+      "license_verified": true,
+      "sensor": "Sentinel-2 MSI",
+      "atmospheric_correction": "ACOLITE",
+      "spatial_resolution_m": 10,
+      "bands": ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A", "B11", "B12"],
+      "classes": [
+        "Marine Debris",
+        "Oil Spill",
+        "Sargassum",
+        "Natural Organic Material",
+        "Foam",
+        "Turbid Water",
+        "Sediment-Laden Water",
+        "Clouds",
+        "Cloud Shadows",
+        "Marine Water",
+        "Ships",
+        "Wakes"
+      ],
+      "annotation_format": ["GeoTIFF_mask"],
+      "geographic_coverage": "Global coastal scenes (174 scenes, 2803 crops of 240x240 across 10m/20m/60m folders)",
+      "temporal_coverage": "2015-2023 (requires_verification on local extract)",
+      "download_status": "verified_remote_not_downloaded",
+      "remote_archive_size_bytes": 4038418740,
+      "remote_md5": "1076b25d2797be3095d82a61105c7380",
+      "local_path": null,
+      "sentinel2_compatibility": "compatible_with_preprocessing_check",
+      "known_limitations": [
+        "Requires verification of exact band stack and atmospheric correction pipeline upon download."
+      ]
+    },
+    {
+      "dataset_id": "floating_objects",
+      "name": "FloatingObjects Benchmark",
+      "official_source": "https://github.com/ESA-PhiLab/floating-objects",
+      "version": "1.0 (requires_verification)",
+      "license": "requires_verification",
+      "license_verified": false,
+      "sensor": "Sentinel-2 MSI",
+      "atmospheric_correction": "L1C / L2A",
+      "spatial_resolution_m": 10,
+      "bands": ["B01", "B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A", "B09", "B10", "B11", "B12"],
+      "classes": [
+        "Floating Object",
+        "Water",
+        "Land"
+      ],
+      "annotation_format": ["GeoJSON", "GeoTIFF"],
+      "geographic_coverage": "Global coastal sites (Accra, Durban, Manila, Venice, etc.)",
+      "temporal_coverage": "2018-2020 (requires_verification)",
+      "download_status": "not_downloaded",
+      "local_path": null,
+      "sentinel2_compatibility": "compatible_weak_labels",
+      "known_limitations": [
+        "Labels do not distinguish plastic debris from natural floating vegetation, wood, or algae.",
+        "Polygon/line annotations vary in boundary precision across scenes."
+      ]
+    },
+    {
+      "dataset_id": "plastic_litter_project",
+      "name": "Plastic Litter Project (PLP)",
+      "official_source": "https://plp.aegean.gr/",
+      "version": "2018-2024 campaigns (requires_verification)",
+      "license": "Academic / CC-BY (requires_verification)",
+      "license_verified": false,
+      "sensor": "Sentinel-2 MSI + UAV/Drone RGB & Multispectral",
+      "atmospheric_correction": "Sen2Cor L2A / L1C (Sentinel-2); Orthomosaic (UAV)",
+      "spatial_resolution_m": 10,
+      "bands": ["B02", "B03", "B04", "B05", "B06", "B07", "B08", "B8A", "B11", "B12"],
+      "classes": [
+        "HDPE Target",
+        "PET Target",
+        "LDPE Target",
+        "Fishing Net",
+        "Wood",
+        "Kelp/Algae",
+        "Marine Water"
+      ],
+      "annotation_format": ["GeoJSON", "Shapefile", "GeoTIFF"],
+      "geographic_coverage": "Mytilene / Gulf of Gera, Lesvos, Greece",
+      "temporal_coverage": "2018-2024",
+      "download_status": "not_downloaded",
+      "local_path": null,
+      "sentinel2_compatibility": "sentinel2_track_only_separate_from_uav",
+      "known_limitations": [
+        "Contains both 10 m Sentinel-2 and cm-scale UAV imagery; UAV data must NOT be mixed into Sentinel-2 training stacks.",
+        "Controlled artificial targets are smaller than or near 10 m Sentinel-2 pixel size (sub-pixel mixing effects)."
+      ]
+    }
+  ]
+}

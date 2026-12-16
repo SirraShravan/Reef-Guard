@@ -14,6 +14,8 @@ import type {
   VerificationStatus,
 } from './types/coastwise';
 import { copilotService } from './services/copilotService';
+import type { CoastalAOIItem, CoastalSceneItem } from './types/coastal';
+import type { FloatingCandidateSummary } from './types/scene';
 import { USE_MOCK_DATA } from './services/apiClient';
 import { useBasins } from './hooks/useBasins';
 import { useBackendHealth, useDashboardSummary } from './hooks/useDashboardSummary';
@@ -87,6 +89,11 @@ export function App() {
 
   const [riskMatrixOpen, setRiskMatrixOpen] = useState<boolean>(true);
   const [activeSpectralOverlay, setActiveSpectralOverlay] = useState<ActiveSpectralOverlay | null>(null);
+  const [floatingCandidates, setFloatingCandidates] = useState<FloatingCandidateSummary[]>([]);
+  const [candidatesVisible, setCandidatesVisible] = useState<boolean>(true);
+  const [selectedCandidateId, setSelectedCandidateId] = useState<string | null>(null);
+  const [selectedCoastalAoi, setSelectedCoastalAoi] = useState<CoastalAOIItem | null>(null);
+  const [selectedCoastalScene, setSelectedCoastalScene] = useState<CoastalSceneItem | null>(null);
   const [viewportWidth, setViewportWidth] = useState<number>(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1440
   );
@@ -111,6 +118,41 @@ export function App() {
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
+
+  const handleSelectCandidate = (candidate: FloatingCandidateSummary) => {
+    setSelectedCandidateId(candidate.candidate_id);
+    setFlyToTarget({
+      coordinates: candidate.representative_point,
+      zoom: 12.5,
+      ts: Date.now(),
+    });
+  };
+
+  const handleSelectCoastalAoi = (aoi: CoastalAOIItem | null) => {
+    setSelectedCoastalAoi(aoi);
+    if (aoi) {
+      const [minLon, minLat, maxLon, maxLat] = aoi.bbox;
+      setFlyToTarget({
+        coordinates: [(minLon + maxLon) / 2, (minLat + maxLat) / 2],
+        zoom: 8.8,
+        ts: Date.now(),
+      });
+    }
+  };
+
+  const handleSelectCoastalScene = (scene: CoastalSceneItem | null) => {
+    setSelectedCoastalScene(scene);
+    const ring = scene?.footprint_geojson?.coordinates?.[0];
+    if (ring && ring.length > 0) {
+      const lon = ring.reduce((acc, p) => acc + p[0], 0) / ring.length;
+      const lat = ring.reduce((acc, p) => acc + p[1], 0) / ring.length;
+      setFlyToTarget({
+        coordinates: [lon, lat],
+        zoom: 8.2,
+        ts: Date.now(),
+      });
+    }
+  };
 
   const isCompactDesktop = viewportWidth <= 1280;
   const isTabletOrMobile = viewportWidth <= 1024;
@@ -434,6 +476,12 @@ export function App() {
           isolatedDriftDetectionId={isolatedDriftDetectionId}
           activeSpectralOverlay={activeSpectralOverlay}
           onClearSpectralOverlay={() => setActiveSpectralOverlay(null)}
+          candidates={floatingCandidates}
+          candidatesVisible={candidatesVisible}
+          selectedCandidateId={selectedCandidateId}
+          onSelectCandidate={handleSelectCandidate}
+          coastalAoiGeometry={selectedCoastalAoi?.geojson_geometry ?? null}
+          coastalSceneFootprint={selectedCoastalScene?.footprint_geojson ?? null}
         />
 
         {/* FastAPI / Data Error Banner (no silent fallback) */}
@@ -555,6 +603,13 @@ export function App() {
           onRetryScenes={scenesQuery.refetch}
           activeSpectralOverlay={activeSpectralOverlay}
           onSelectSpectralOverlay={setActiveSpectralOverlay}
+          candidatesVisible={candidatesVisible}
+          onToggleCandidatesVisible={() => setCandidatesVisible((v) => !v)}
+          selectedCandidateId={selectedCandidateId}
+          onSelectCandidate={handleSelectCandidate}
+          onCandidatesUpdated={setFloatingCandidates}
+          onSelectCoastalAoi={handleSelectCoastalAoi}
+          onSelectCoastalScene={handleSelectCoastalScene}
         />
 
         {mode === 'coastal_risk' && riskMatrixOpen && (

@@ -1,0 +1,358 @@
+{
+  "model_id": "xgboost_marida_geo_holdout_20261216T182457Z",
+  "model_type": "xgboost",
+  "dataset_id": "marida_geo_holdout",
+  "random_seed": 42,
+  "feature_schema_version": "3.7.0",
+  "taxonomy_version": "3.7.0",
+  "harmonization_version": "3.7.0",
+  "class_ids": [
+    0,
+    2,
+    3,
+    4,
+    5,
+    6
+  ],
+  "class_names": [
+    "plastic_like_debris",
+    "seaweed_sargassum_vegetation",
+    "other_natural_floating",
+    "foam_surface_features",
+    "turbid_sediment_water",
+    "water_background"
+  ],
+  "hyperparameters": {
+    "n_estimators": 150,
+    "max_depth": 6,
+    "learning_rate": 0.08,
+    "subsample": 0.8,
+    "colsample_bytree": 0.8,
+    "random_state": 42,
+    "eval_metric": "mlogloss",
+    "n_jobs": 4
+  },
+  "training_sample_count": 152000,
+  "evaluation_sample_count": 12729,
+  "training_duration_seconds": 8.054,
+  "trained_at_utc": "2026-12-16T18:24:57.353670+00:00",
+  "split_metadata": {
+    "split_strategy": "mgrs_geographic_holdout",
+    "train_patches": 800,
+    "test_patches": 189,
+    "train_scenes": [
+      "S2_1-12-19_48MYU",
+      "S2_11-1-19_19QDA",
+      "S2_11-6-18_16PCC",
+      "S2_12-1-17_16PCC",
+      "S2_12-1-17_16PEC",
+      "S2_12-1-19_16PEC",
+      "S2_13-12-18_16PCC",
+      "S2_18-9-20_16PCC",
+      "S2_18-9-20_16PDC",
+      "S2_19-9-18_16PCC",
+      "S2_20-4-18_30VWH",
+      "S2_21-2-17_16PCC",
+      "S2_21-2-18_16PCC",
+      "S2_22-3-20_18QWF",
+      "S2_23-9-20_16PCC",
+      "S2_24-10-18_16PDC",
+      "S2_24-8-20_16PCC",
+      "S2_25-5-19_48MXU",
+      "S2_26-2-18_16PCC",
+      "S2_28-9-20_16PDC",
+      "S2_29-11-15_16PEC",
+      "S2_3-11-18_16PDC",
+      "S2_30-8-17_16PCC",
+      "S2_4-9-16_16PCC",
+      "S2_4-9-19_16PCC",
+      "S2_6-12-17_48MYU",
+      "S2_6-12-18_48MXU",
+      "S2_7-10-18_52SDD",
+      "S2_8-3-18_16PEC",
+      "S2_8-3-18_16QED",
+      "S2_9-10-17_16PEC"
+    ],
+    "eval_scenes": [
+      "S2_14-11-18_48PZC",
+      "S2_14-12-20_18QYF",
+      "S2_14-3-20_18QYF",
+      "S2_15-10-20_18QYF",
+      "S2_15-9-20_18QYF",
+      "S2_17-7-16_51PTS",
+      "S2_18-1-18_48PZC",
+      "S2_18-5-19_51PTS",
+      "S2_19-3-20_18QYF",
+      "S2_20-10-20_18QYF",
+      "S2_22-12-20_18QYF",
+      "S2_23-1-21_18QYF",
+      "S2_24-11-19_48PZC",
+      "S2_24-3-20_18QYF",
+      "S2_24-4-19_36JUN",
+      "S2_29-11-20_18QYF",
+      "S2_29-12-20_18QYF",
+      "S2_3-1-21_18QYF",
+      "S2_4-12-20_18QYF",
+      "S2_4-3-18_50LLR",
+      "S2_7-3-20_18QYG"
+    ],
+    "train_mgrs_regions": [
+      "16PCC",
+      "16PDC",
+      "16PEC",
+      "16QED",
+      "18QWF",
+      "19QDA",
+      "30VWH",
+      "48MXU",
+      "48MYU",
+      "52SDD"
+    ],
+    "eval_mgrs_regions": [
+      "18QYF",
+      "18QYG",
+      "36JUN",
+      "48PZC",
+      "50LLR",
+      "51PTS"
+    ],
+    "scene_leakage_detected": false,
+    "independent_geographic_test_achieved": true,
+    "note": "Strict MGRS geographic holdout evaluation. Held-out test MGRS tiles: ['18QYF', '18QYG', '36JUN', '48PZC', '50LLR', '51PTS']; shared MGRS tiles: []."
+  },
+  "feature_importance": [
+    {
+      "feature": "VEGETATION_LIKE_INDICATOR",
+      "importance": 0.22789
+    },
+    {
+      "feature": "NDVI",
+      "importance": 0.17708
+    },
+    {
+      "feature": "FDI_STANDARD",
+      "importance": 0.08221
+    },
+    {
+      "feature": "SPECTRAL_AMBIGUITY_INDICATOR",
+      "importance": 0.07904
+    },
+    {
+      "feature": "NDWI",
+      "importance": 0.05652
+    },
+    {
+      "feature": "B02",
+      "importance": 0.05339
+    },
+    {
+      "feature": "B11",
+      "importance": 0.04923
+    },
+    {
+      "feature": "FDI_GREEN_RED_EXPERIMENTAL",
+      "importance": 0.04848
+    },
+    {
+      "feature": "NDMI",
+      "importance": 0.04747
+    },
+    {
+      "feature": "B03",
+      "importance": 0.04564
+    },
+    {
+      "feature": "TURBIDITY_LIKE_INDICATOR",
+      "importance": 0.04289
+    },
+    {
+      "feature": "B08",
+      "importance": 0.02906
+    },
+    {
+      "feature": "BRIGHT_SURFACE_INDICATOR",
+      "importance": 0.02563
+    },
+    {
+      "feature": "B04",
+      "importance": 0.02078
+    },
+    {
+      "feature": "B06",
+      "importance": 0.0147
+    }
+  ],
+  "evaluation": {
+    "sample_count": 12729,
+    "accuracy": 0.7959,
+    "balanced_accuracy": 0.8395,
+    "macro_precision": 0.6939,
+    "macro_recall": 0.8395,
+    "macro_f1": 0.7197,
+    "weighted_f1": 0.8058,
+    "roc_auc_ovr": 0.9644,
+    "roc_auc_note": "Computed via multiclass OvR.",
+    "labels": [
+      "plastic_like_debris",
+      "seaweed_sargassum_vegetation",
+      "other_natural_floating",
+      "foam_surface_features",
+      "turbid_sediment_water",
+      "water_background"
+    ],
+    "confusion_matrix": [
+      [
+        1260,
+        50,
+        23,
+        6,
+        0,
+        12
+      ],
+      [
+        0,
+        199,
+        0,
+        0,
+        0,
+        5
+      ],
+      [
+        32,
+        14,
+        136,
+        0,
+        0,
+        2
+      ],
+      [
+        0,
+        0,
+        0,
+        78,
+        8,
+        3
+      ],
+      [
+        0,
+        0,
+        0,
+        300,
+        2542,
+        795
+      ],
+      [
+        118,
+        13,
+        7,
+        144,
+        1066,
+        5916
+      ]
+    ],
+    "per_class": {
+      "plastic_like_debris": {
+        "class_id": 0,
+        "precision": 0.8936,
+        "recall": 0.9326,
+        "f1": 0.9127,
+        "iou": 0.8394,
+        "support": 1351
+      },
+      "seaweed_sargassum_vegetation": {
+        "class_id": 2,
+        "precision": 0.721,
+        "recall": 0.9755,
+        "f1": 0.8292,
+        "iou": 0.7082,
+        "support": 204
+      },
+      "other_natural_floating": {
+        "class_id": 3,
+        "precision": 0.8193,
+        "recall": 0.7391,
+        "f1": 0.7771,
+        "iou": 0.6355,
+        "support": 184
+      },
+      "foam_surface_features": {
+        "class_id": 4,
+        "precision": 0.1477,
+        "recall": 0.8764,
+        "f1": 0.2528,
+        "iou": 0.1447,
+        "support": 89
+      },
+      "turbid_sediment_water": {
+        "class_id": 5,
+        "precision": 0.703,
+        "recall": 0.6989,
+        "f1": 0.701,
+        "iou": 0.5396,
+        "support": 3637
+      },
+      "water_background": {
+        "class_id": 6,
+        "precision": 0.8787,
+        "recall": 0.8144,
+        "f1": 0.8453,
+        "iou": 0.7321,
+        "support": 7264
+      }
+    },
+    "calibration": {
+      "is_calibrated": false,
+      "expected_calibration_error": 0.0966,
+      "bins": [
+        {
+          "bin": "0.2-0.4",
+          "count": 5,
+          "mean_confidence": 0.3613,
+          "empirical_accuracy": 0.4
+        },
+        {
+          "bin": "0.4-0.6",
+          "count": 852,
+          "mean_confidence": 0.5457,
+          "empirical_accuracy": 0.5094
+        },
+        {
+          "bin": "0.6-0.8",
+          "count": 1997,
+          "mean_confidence": 0.7091,
+          "empirical_accuracy": 0.5018
+        },
+        {
+          "bin": "0.8-1.0",
+          "count": 9875,
+          "mean_confidence": 0.9597,
+          "empirical_accuracy": 0.8803
+        }
+      ],
+      "note": "Raw tree probabilities are uncalibrated; do not present as calibrated confidence without Platt/isotonic calibration."
+    },
+    "abstention_preview_055": {
+      "abstained_count": 463,
+      "abstention_rate": 0.0364,
+      "abstention_threshold": 0.55
+    },
+    "baselines": {
+      "majority_class": {
+        "majority_class_id": 5,
+        "accuracy": 0.2857,
+        "balanced_accuracy": 0.1667,
+        "macro_f1": 0.0741
+      },
+      "spectral_threshold": {
+        "accuracy": 0.3191,
+        "balanced_accuracy": 0.2948,
+        "macro_f1": 0.2145
+      }
+    }
+  },
+  "known_limitations": [
+    "Sentinel-2 10m/20m resolution cannot identify individual plastic objects or polymer types.",
+    "Raw probabilities are uncalibrated; abstention is recommended below 0.55 confidence.",
+    "MARIDA uses ACOLITE surface reflectance; Sen2Cor L2A scenes represent a distinct atmospheric domain."
+  ]
+}
